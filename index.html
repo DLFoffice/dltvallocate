@@ -467,6 +467,12 @@ table.compact th, table.compact td { padding: 10px 9px; }
 .land-head h1 { font-size: clamp(28px, 4.6vw, 44px); }
 .land-head h1 .nw { white-space: nowrap; display: inline-block; } .land-head h1 .gold { color: var(--gold); }
 .land-head p { font-size: 16px; max-width: 620px; }
+.land-alt { color: #DCE6FF; text-decoration: none; font-size: 14.5px; padding: 10px 18px; border: 1px dashed rgba(255,255,255,.35); border-radius: 999px; transition: background .2s; text-align: center; }
+.land-alt:hover { background: rgba(255,255,255,.08); }
+.land-alt b { color: var(--gold); }
+.empty.nf { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.empty.nf small { color: var(--ink-3); max-width: 420px; line-height: 1.5; }
+.empty.nf .btn { text-decoration: none; }
 .land-cta { display: grid; grid-template-columns: 1.25fr 1fr; gap: 14px; width: 100%; max-width: 760px; }
 .cta-main, .cta-sub { display: flex; align-items: center; gap: 16px; text-align: left; border-radius: 20px; padding: 20px 22px; cursor: pointer; border: none; transition: transform .18s, box-shadow .18s, background .18s; }
 .cta-main { background: linear-gradient(135deg, #F5B301, #FFD24D); color: var(--navy); box-shadow: 0 20px 40px -16px rgba(245,179,1,.65); }
@@ -584,6 +590,7 @@ th.sort:hover, th.sort.on { color: var(--primary-2); }
         <svg class="i ar"><use href="#i-arrow"/></svg>
       </button>
     </div>
+    <a class="land-alt" id="landAlt" href="#">โรงเรียนที่<b>ไม่เคยได้รับ</b> TV จากมูลนิธิ? กรอกแบบสำรวจเพื่อการจัดสรรอุปกรณ์ →</a>
     <div class="land-info">
       <section>
         <h2>ขั้นตอน</h2>
@@ -960,6 +967,10 @@ th.sort:hover, th.sort.on { color: var(--primary-2); }
    ถ้าเว้น APPS_SCRIPT_URL ว่าง ระบบจะทำงานในโหมดทดลอง เก็บข้อมูลในเบราว์เซอร์นี้เท่านั้น
    ═══════════════════════════════════════════════════════════ */
 const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzWP2OihAVF2pBwv1XWJQYiHf4X858y34xon_9Q7nKI0hqNzQ4NBZb84d3O5qcLRohd/exec';
+/* เชื่อมกับแบบสำรวจเพื่อการจัดสรรอุปกรณ์ (สำหรับโรงเรียนที่ไม่อยู่ในทะเบียนนี้)
+   SURVEY_URL = ลิงก์หน้าแบบสำรวจ (index.html) · PORTAL_URL = ลิงก์หน้าตรวจสอบโครงการ (start.html) */
+const SURVEY_URL = 'https://dltvform70.vercel.app/';
+const PORTAL_URL = 'https://dltvform70.vercel.app/start.html';
 const LOCAL_ADMIN_PASSWORD = 'admin';   // ใช้เฉพาะโหมดทดลอง · โหมดจริงตั้งที่ ADMIN_PASSWORD ใน Code.gs
 
 /* ทะเบียนโรงเรียนเป้าหมาย
@@ -1565,8 +1576,12 @@ function schoolSearch(inputId, boxId, cb) {
   if (q.length < 2) { box.classList.add('hidden'); return; }
   const terms = q.split(/\s+/);
   UI.acList = SCHOOLS.filter(s => terms.every(t => s._q.includes(t))).slice(0, 30); UI.acIdx = -1;
-  box.innerHTML = UI.acList.length ? UI.acList.map(s => `<button type="button" role="option" onmousedown="event.preventDefault(); ${cb}(${s.sid})">${esc(s.name)}${s.closed ? ' <span class="badge b-red plain">เลิก/โอน</span>' : !isEligible(s) ? ` <span class="badge b-gray plain">ไม่อยู่ในเกณฑ์ปีนี้</span>` : ''}<small>อ.${esc(s.amphoe)} จ.${esc(s.province)} · ${esc(codeOf(s))} · เป้าหมาย${yearLabel(s)}</small></button>`).join('') : '<div class="empty">ไม่พบโรงเรียนในทะเบียนเป้าหมาย</div>';
+  box.innerHTML = UI.acList.length ? UI.acList.map(s => `<button type="button" role="option" onmousedown="event.preventDefault(); ${cb}(${s.sid})">${esc(s.name)}${s.closed ? ' <span class="badge b-red plain">เลิก/โอน</span>' : !isEligible(s) ? ` <span class="badge b-gray plain">ไม่อยู่ในเกณฑ์ปีนี้</span>` : ''}<small>อ.${esc(s.amphoe)} จ.${esc(s.province)} · ${esc(codeOf(s))} · เป้าหมาย${yearLabel(s)}</small></button>`).join('') : notFoundHtml(q);
   box.classList.remove('hidden');
+}
+function surveyLink(q) { const d = String(q || '').replace(/\D/g, ''); return SURVEY_URL + (d.length === 10 ? (SURVEY_URL.includes('?') ? '&' : '?') + 'code=' + d : ''); }
+function notFoundHtml(q) {
+  return `<div class="empty nf">ไม่พบโรงเรียนในทะเบียนเป้าหมาย<small>ระบบนี้สำหรับโรงเรียนที่เคยได้รับ TV จากมูลนิธิเท่านั้น ถ้าโรงเรียนของท่านไม่เคยได้รับ กรุณากรอกแบบสำรวจเพื่อการจัดสรรอุปกรณ์</small><a class="btn sm" href="${esc(surveyLink(q))}" onmousedown="event.stopPropagation()">ไปยังแบบสำรวจ →</a></div>`;
 }
 function acKey(e, boxId, cb) {
   const btns = [...$(boxId).querySelectorAll('button')]; if (!btns.length) return;
@@ -2226,7 +2241,13 @@ async function clearDemo() { if (!await confirmPop('ล้างข้อมู�
   $('landMode').textContent = ONLINE ? 'เชื่อมต่อ Google Sheets' : 'โหมดทดลอง · ข้อมูลเก็บในเบราว์เซอร์นี้';
   const saved = sessionStorage.getItem(SS_ADMIN), qs = new URLSearchParams(location.search);
   if (saved) { ADMIN_KEY = saved; try { await enterAdmin(); return; } catch (e) {} }
-  if (qs.has('school')) enterUser('form'); else if (qs.has('admin')) openLogin();
+  { const la = $('landAlt'); if (la) la.href = PORTAL_URL || SURVEY_URL; }
+  if (qs.has('school')) {
+    /* ลิงก์จากหน้าตรวจสอบโครงการ / แบบสำรวจ: ?school=<รหัสกระทรวงหรือ SMIS> เปิดฟอร์มพร้อมเลือกโรงเรียนให้ */
+    await enterUser('form');
+    const k = String(qs.get('school') || '').replace(/\D/g, ''), s = k && SCHOOLS.find(x => x.moe === k || x.smis === k);
+    if (s) pickSchool(s.sid);
+  } else if (qs.has('admin')) openLogin();
 })();
 </script>
 </body>

@@ -541,6 +541,9 @@ th.sort:hover, th.sort.on { color: var(--primary-2); }
 .appr-sum > div { background: var(--sunk, #f4f6fa); border-radius: 12px; padding: 10px 12px; display: flex; flex-direction: column; }
 .appr-sum > div.g { background: var(--green-soft, #e6f6ef); } .appr-sum > div.g b { color: var(--green-ink, #13704c); }
 .appr-sum span { font-size: 12.5px; color: var(--ink-2, #5a6782); } .appr-sum b { font-size: 22px; line-height: 1.25; font-variant-numeric: tabular-nums; }
+.flocked { opacity: .42; filter: grayscale(.35); pointer-events: none; user-select: none; transition: opacity .25s; }
+.lock-note { display: flex; gap: 10px; align-items: center; margin: 12px 0 4px; padding: 12px 14px; border-radius: 12px; background: var(--sunk, #f4f6fa); border: 1px dashed var(--line, #d5dbe6); font-size: 14px; color: var(--ink-2, #4a5670); }
+.lock-note .i { width: 18px; height: 18px; flex: none; }
 </style>
 </head>
 <body>
@@ -811,15 +814,11 @@ th.sort:hover, th.sort.on { color: var(--primary-2); }
         </div>
       </section>
 
-      <div class="grid g2">
+      <div class="grid">
         <section class="card">
-          <div class="card-h"><div class="card-t"><span class="tile t-blue"><svg class="i"><use href="#i-star"/></svg></span><div><h2>คะแนนการใช้ DLTV</h2><p id="dltvSub">ใช้จัดลำดับการจัดสรร</p></div></div><span class="badge b-blue plain" id="dltvAvg"></span></div>
-          <div class="cols" id="dltvCols"></div><div class="col-labels" id="dltvColLabels"></div>
-        </section>
-        <section class="card">
-          <div class="card-t"><span class="tile t-green"><svg class="i"><use href="#i-tv"/></svg></span><div><h2>รูปแบบการใช้ DLTV</h2><p>โรงเรียนที่ยื่นคำขอ · คะแนนเฉลี่ยของแต่ละกลุ่ม</p></div></div>
+          <div class="card-t"><span class="tile t-green"><svg class="i"><use href="#i-tv"/></svg></span><div><h2>รูปแบบการใช้ DLTV</h2><p>โรงเรียนที่ยื่นคำขอ · ข้อมูลประกอบ (ไม่ใช้จัดลำดับ)<span hidden>ยของแต่ละกลุ่ม</span></p></div></div>
           <div id="dltvModes" style="display:flex;flex-direction:column;gap:12px"></div>
-          <a href="#" style="font-size:13.5px;font-weight:600" onclick="event.preventDefault(); aPage('alloc')">ไปหน้าจัดสรรอัตโนมัติ →</a>
+          <a href="#" style="font-size:13.5px;font-weight:600" onclick="event.preventDefault(); aPage('alloc')">ไปหน้าจัดสรร →</a>
         </section>
       </div>
 
@@ -880,10 +879,10 @@ th.sort:hover, th.sort.on { color: var(--primary-2); }
         <div class="appr-sum" id="apprSum"></div>
         <div class="toolbar" style="margin:10px 0;display:flex;gap:8px;flex-wrap:wrap;align-items:center">
           <span class="search"><svg class="i"><use href="#i-search"/></svg><input class="inp" type="search" id="apprQ" aria-label="ค้นหาโรงเรียนที่อนุมัติ" placeholder="ชื่อ / รหัส / จังหวัด" style="width:240px" oninput="UI.apprLimit=20; renderApprList()"></span>
-          <select class="inp" id="apprSort" aria-label="เรียงลำดับ" style="width:200px" onchange="renderApprList()"><option value="date">อนุมัติล่าสุดก่อน</option><option value="rank">ตามอันดับ/คะแนน DLTV</option><option value="prov">ตามจังหวัด</option><option value="tv">อนุมัติมากที่สุด</option></select>
+          <select class="inp" id="apprSort" aria-label="เรียงลำดับ" style="width:200px" onchange="renderApprList()"><option value="date">อนุมัติล่าสุดก่อน</option><option value="rank">ตามลำดับคิว (ยื่นก่อน)</option><option value="prov">ตามจังหวัด</option><option value="tv">อนุมัติมากที่สุด</option></select>
           <button class="btn ghost sm" type="button" onclick="exportApprCsv()">ส่งออก CSV</button>
         </div>
-        <div class="tbl-box"><table class="compact"><thead><tr><th class="r">#</th><th>โรงเรียน</th><th>เคยได้รับ TV</th><th>สภาพ TV ที่แจ้ง</th><th class="r">อนุมัติ</th><th>ชั้นที่อนุมัติ</th><th>คะแนน DLTV</th><th>วันที่อนุมัติ</th></tr></thead><tbody id="apprRows"></tbody><tfoot id="apprFoot"></tfoot></table></div>
+        <div class="tbl-box"><table class="compact"><thead><tr><th class="r">#</th><th>โรงเรียน</th><th>เคยได้รับ TV</th><th>สภาพ TV ที่แจ้ง</th><th class="r">อนุมัติ</th><th>ชั้นที่อนุมัติ</th><th>ลำดับคิว</th><th>วันที่อนุมัติ</th></tr></thead><tbody id="apprRows"></tbody><tfoot id="apprFoot"></tfoot></table></div>
       </section>
     </div>
 
@@ -898,27 +897,22 @@ th.sort:hover, th.sort.on { color: var(--primary-2); }
             </div>
           </div>
           <div class="tbl-box">
-            <table><thead><tr><th style="width:44px"><input type="checkbox" id="apAll" aria-label="เลือกทั้งหมด" onchange="apToggleAll(this.checked)"></th><th>โรงเรียน</th><th>เคยได้รับ</th><th>TV รายชั้น</th><th class="r">ชำรุด</th><th>รูป</th><th>คะแนน DLTV</th><th>สถานะ</th></tr></thead>
+            <table><thead><tr><th style="width:44px"><input type="checkbox" id="apAll" aria-label="เลือกทั้งหมด" onchange="apToggleAll(this.checked)"></th><th>โรงเรียน</th><th>เคยได้รับ</th><th>TV รายชั้น</th><th class="r">ชำรุด</th><th>รูป</th><th>ลำดับคิว</th><th>สถานะ</th></tr></thead>
             <tbody id="apRows"></tbody></table>
           </div>
           <div class="bulkbar" id="apBulk"></div>
         </section>
         <aside style="display:flex;flex-direction:column;gap:18px">
           <div class="lot" id="quotaCard"></div>
-          <section class="card">
-            <div class="card-t"><span class="tile t-gold"><svg class="i"><use href="#i-star"/></svg></span><div><h2>คะแนนการใช้ DLTV</h2><p>เต็ม 100 · ใช้จัดลำดับการจัดสรร ถ้าคะแนนเท่ากันดูจำนวน TV ชำรุด</p></div></div>
-            <div id="criteria" style="display:flex;flex-direction:column;gap:12px"></div>
-          </section>
         </aside>
       </div>
     </div>
 
     <div class="page hidden" id="p-alloc">
       <section class="card">
-        <div class="card-h"><div class="card-t"><span class="tile t-navy"><svg class="i"><use href="#i-star"/></svg></span><div><h2>ตั้งค่าการจัดสรรรอบนี้</h2><p>ระบบเรียงลำดับ: คะแนนการใช้ DLTV มากก่อน → ถ้าเท่ากันดูจำนวน TV ชำรุดมากก่อน → ยื่นก่อนได้ก่อน</p></div></div></div>
+        <div class="card-h"><div class="card-t"><span class="tile t-navy"><svg class="i"><use href="#i-star"/></svg></span><div><h2>ตั้งค่าการจัดสรรรอบนี้</h2><p>ไม่มีเกณฑ์คะแนน: ทดแทนทุกเครื่องที่ชำรุดและผ่านการตรวจรูป ถ้าเครื่องไม่พอ เรียงตามวันที่ยื่น (ยื่นก่อนได้ก่อน)</p></div></div></div>
         <div class="fgrid" style="align-items:end">
           <label class="fld"><span class="req">จำนวนเครื่องที่มีให้จัดสรร (ชุด)</span><input class="inp" type="number" min="0" id="alSupply" onchange="saveAllocSettings()"><small><a href="#" onclick="event.preventDefault(); supplyFromBudget()">คำนวณจากงบประมาณ ÷ ราคา</a></small></label>
-          <label class="fld">คะแนน DLTV ขั้นต่ำ <small>(ไม่บังคับ)</small><input class="inp" type="number" min="0" max="100" id="alMin" placeholder="0 = ไม่กำหนด" onchange="saveAllocSettings()"><small>ต่ำกว่านี้จะไม่ได้รับจัดสรร</small></label>
           <div style="display:flex;flex-direction:column;gap:8px">
             <label class="check" style="padding:9px 12px"><input type="checkbox" id="alPartial" onchange="UI.alloc.partial=this.checked; renderAlloc()"><span>ให้บางส่วนได้ เมื่อเครื่องเหลือไม่พอทั้งโรง</span></label>
             <label class="check" style="padding:9px 12px"><input type="checkbox" id="alUnrev" onchange="UI.alloc.includeUnreviewed=this.checked; renderAlloc()"><span>รวมคำขอที่ยังไม่ได้ตรวจรูป</span></label>
@@ -930,7 +924,7 @@ th.sort:hover, th.sort.on { color: var(--primary-2); }
       <section class="card">
         <div class="card-h"><div class="card-t"><span class="tile t-green"><svg class="i"><use href="#i-check"/></svg></span><div><h2>ผลการจัดสรรตามลำดับ (ตัวอย่างก่อนยืนยัน)</h2><p>คลิกแถวเพื่อดูรูปและรายละเอียด · ยังไม่มีอะไรถูกบันทึกจนกว่าจะกดยืนยัน</p></div></div>
           <div class="toolbar"><button class="btn ghost sm" onclick="exportAllocCsv()"><svg class="i"><use href="#i-down"/></svg>ส่งออก Excel</button><button class="btn gold" id="alConfirm" onclick="confirmAlloc()">ยืนยันจัดสรร</button></div></div>
-        <div class="tbl-box"><table class="compact"><thead><tr><th class="c">อันดับ</th><th>โรงเรียน</th><th>คะแนน DLTV</th><th>รูปแบบการใช้</th><th class="r">TV ชำรุด</th><th class="r">จัดสรร</th><th class="r">เครื่องเหลือ</th><th>ผล</th></tr></thead><tbody id="alRows"></tbody></table></div>
+        <div class="tbl-box"><table class="compact"><thead><tr><th class="c">ลำดับ</th><th>โรงเรียน</th><th>วันที่ยื่น</th><th>รูปแบบการใช้</th><th class="r">TV ชำรุด</th><th class="r">จัดสรร</th><th class="r">เครื่องเหลือ</th><th>ผล</th></tr></thead><tbody id="alRows"></tbody></table></div>
       </section>
     </div>
 
@@ -1125,7 +1119,7 @@ document.addEventListener('keydown', (e) => {
 });
 
 /* ─── scoring ─── */
-/* ─── คะแนนการใช้ DLTV (เต็ม 100) · ใช้จัดลำดับการจัดสรร: คะแนน DLTV มาก่อน ถ้าเท่ากันดูจำนวน TV ชำรุด ─── */
+/* ─── คะแนนการใช้ DLTV: เลิกใช้แล้ว (ไม่มีเกณฑ์คะแนน ไม่แสดงและไม่ใช้จัดลำดับ) คงโค้ดคำนวณไว้เพื่อความเข้ากันได้กับข้อมูลเดิม ─── */
 const DLTV_MODES = { 'ใช้สอนสดตามตารางทุกวิชา': 30, 'ใช้แทนครูในชั้นที่ครูไม่ครบ': 25, 'ใช้สอนสดบางวิชา': 18, 'ใช้คลิปย้อนหลัง / ทบทวนเป็นหลัก': 10 };
 const CRITERIA = [
   { k: 'mode', t: 'รูปแบบการใช้ DLTV', w: 30, col: '#2557D6', how: 'สอนสดทุกวิชา 30 · แทนครูที่ขาด 25 · สอนสดบางวิชา 18 · คลิปย้อนหลัง 10' },
@@ -1149,8 +1143,8 @@ function scoreOf(r) {
   };
   return { total: Math.round(Object.values(parts).reduce((a, b) => a + b, 0)), parts };
 }
-/* ลำดับการจัดสรร: คะแนน DLTV มากก่อน → TV ชำรุดมากก่อน → ยื่นก่อนได้ก่อน */
-function rankCompare(a, b) { return (b.score || 0) - (a.score || 0) || quotaOf(b) - quotaOf(a) || String(a.submittedAt || a.createdAt || '').localeCompare(String(b.submittedAt || b.createdAt || '')) || String(a.id).localeCompare(String(b.id)); }
+/* ลำดับการจัดสรร: ไม่มีเกณฑ์คะแนน ยื่นก่อนได้ก่อน (ทดแทนทุกเครื่องที่ชำรุดและผ่านการตรวจรูป) */
+function rankCompare(a, b) { return String(a.submittedAt || a.createdAt || '').localeCompare(String(b.submittedAt || b.createdAt || '')) || String(a.id).localeCompare(String(b.id)); }
 
 /* ═════════ DATA LAYER ═════════ */
 async function api(payload) {
@@ -1233,7 +1227,7 @@ function flatten(r) {
     'id': r.id, 'ปีงบประมาณ': r.fy, 'ลำดับโรงเรียน': r.sid,
     'รหัสกระทรวง': s0.moe ? "'" + s0.moe : '', 'SMIS': s0.smis ? "'" + s0.smis : '',
     'โรงเรียน': s.name || '', 'อำเภอ': s.amphoe || '', 'จังหวัด': s.province || '', 'ภูมิภาค': s.region || '', 'เคยได้รับปี': (s0.years || s0.year || '').split(',').join(', '), 'TV เดิมจากมูลนิธิ': oldTv(s0), 'สังกัด': s0.aff || '', 'ต้นสังกัด': agencyOf(s0.aff), 'ขนาดโรงเรียน': f.schoolSize || regSize(s0), 'ประเภทโรงเรียน': f.schoolType || regType(s0), 'แผนยุบ/ควบรวม': f.mergePlan || '', 'รายละเอียดแผน': [f.mergeWith, f.mergeYear ? 'ปี ' + f.mergeYear : ''].filter(Boolean).join(' · '),
-    'สถานะ': (STATUS[r.status] || {}).t || r.status, 'คะแนน DLTV': r.score != null ? r.score : '', 'อันดับจัดสรร': (r.approval && r.approval.rank) || '',
+    'สถานะ': (STATUS[r.status] || {}).t || r.status, 'อันดับจัดสรร': (r.approval && r.approval.rank) || '',
     'จำนวนห้อง/ชั้น': rooms.length, 'TV ใช้งานได้': rooms.filter(x => x.state === 'ใช้งานได้').length, 'TV ชำรุด (ขอ)': tvBroken(r), 'ไม่มี TV': rooms.filter(x => x.state === 'ไม่มี TV').length,
     'ชั้นที่ชำรุด': brokenRooms(r).map(x => x.name).join(', '), 'อนุมัติ (ชุด)': a.tv || '', 'ชั้นที่อนุมัติ': (a.rooms || []).join(', '),
     'วันที่ยื่น': r.submittedAt || '', 'วันที่อนุมัติ': a.at || '', 'หมายเหตุเจ้าหน้าที่': (r.review && r.review.note) || a.note || '',
@@ -1276,7 +1270,7 @@ async function reloadAdmin() {
   document.querySelectorAll('.fyText').forEach(el => el.textContent = SETTINGS.fy); document.querySelectorAll('.minYearText').forEach(el => el.textContent = minYear());
   renderAdmin();
 }
-const PAGES = { alloc: ['จัดสรรอัตโนมัติ', 'ใส่จำนวนเครื่องที่มี ระบบจัดสรรให้ตามลำดับคะแนน DLTV และจำนวน TV ชำรุด'], dash: ['Dashboard', 'ภาพรวมการจัดสรร ' + PRODUCT + ' ทดแทนเครื่องที่ชำรุด'], approve: ['พิจารณาคำขอ', 'ตรวจรูป TV ชำรุดรายชั้น และอนุมัติทีละเครื่อง'], proxy: ['ยื่นคำขอแทนโรงเรียน', 'กรอกแบบคำขอแทนโรงเรียนที่ไม่สะดวกยื่นเอง'], settings: ['ตั้งค่า', 'ปีงบประมาณและราคา'] };
+const PAGES = { alloc: ['จัดสรรอัตโนมัติ', 'ใส่จำนวนเครื่องที่มี ระบบทดแทนทุกเครื่องที่ชำรุด ถ้าเครื่องไม่พอเรียงตามวันที่ยื่น'], dash: ['Dashboard', 'ภาพรวมการจัดสรร ' + PRODUCT + ' ทดแทนเครื่องที่ชำรุด'], approve: ['พิจารณาคำขอ', 'ตรวจรูป TV ชำรุดรายชั้น และอนุมัติทีละเครื่อง'], proxy: ['ยื่นคำขอแทนโรงเรียน', 'กรอกแบบคำขอแทนโรงเรียนที่ไม่สะดวกยื่นเอง'], settings: ['ตั้งค่า', 'ปีงบประมาณและราคา'] };
 function aPage(p) {
   UI.apage = p;
   document.querySelectorAll('.nav button').forEach(b => b.classList.toggle('on', b.dataset.p === p));
@@ -1437,17 +1431,10 @@ function renderDash() {
   catBars('sizeBars', 'size', SIZES, recSize, ['#7FB2FF', '#2557D6', '#1C46B5', '#0B1F45']);
   catBars('typeBars', 'type', TYPES, recType, ['#7C5CFC', '#0EA5A8', '#F08C1A']);
   catBars('planBars', 'plan', PLANS, recPlan, ['#12A06A', '#F08C1A', '#E5484D', '#F5B301']);
-  /* คะแนน DLTV */
   const dl = active.filter(r => usesDltv(r.form || {}));
-  const bk = [['0–39', 0, 39, '#CBD5E1'], ['40–59', 40, 59, '#F5B301'], ['60–79', 60, 79, '#3B82F6'], ['80–100', 80, 100, '#12A06A']].map(([l, a, b, c]) => { const rr = dl.filter(r => (r.score || 0) >= a && (r.score || 0) <= b); return { l, c, n: rr.length, tv: rr.reduce((x, r) => x + quotaOf(r), 0) }; });
-  const bkm = Math.max(1, ...bk.map(x => x.n));
-  $('dltvAvg').textContent = dl.length ? 'เฉลี่ย ' + (dl.reduce((a, r) => a + (r.score || 0), 0) / dl.length).toFixed(1) + ' คะแนน' : '';
-  $('dltvSub').textContent = `${fmt(dl.length)} โรงเรียนที่ใช้ DLTV · ใช้จัดลำดับการจัดสรร`;
-  $('dltvCols').innerHTML = bk.map(x => `<div data-tip="คะแนน ${x.l}<br><b>${fmt(x.n)}</b> โรงเรียน · TV ชำรุด ${fmt(x.tv)} เครื่อง"><b>${fmt(x.n)}</b><i style="height:${x.n / bkm * 150}px;background:${x.c}"></i></div>`).join('');
-  $('dltvColLabels').innerHTML = bk.map(x => `<span>${x.l} คะแนน</span>`).join('');
-  const md = Object.keys(DLTV_MODES).map((m, i) => { const rr = dl.filter(r => (r.form || {}).dltvUse === m); return { m, n: rr.length, avg: rr.length ? rr.reduce((a, r) => a + (r.score || 0), 0) / rr.length : 0, c: ['#2557D6', '#F08C1A', '#0EA5A8', '#94A3B8'][i] }; });
+  const md = Object.keys(DLTV_MODES).map((m, i) => { const rr = dl.filter(r => (r.form || {}).dltvUse === m); return { m, n: rr.length, tv: rr.reduce((a, r) => a + quotaOf(r), 0), c: ['#2557D6', '#F08C1A', '#0EA5A8', '#94A3B8'][i] }; });
   const mdm = Math.max(1, ...md.map(x => x.n));
-  $('dltvModes').innerHTML = md.map(x => `<div class="hbar" style="grid-template-columns:minmax(140px,200px) minmax(0,1fr) 110px" data-tip="<b>${esc(x.m)}</b><br>${fmt(x.n)} โรงเรียน · คะแนนเฉลี่ย ${x.avg.toFixed(1)}"><span style="font-size:13px">${esc(x.m)}</span><div class="track"><i style="width:${pct(x.n, mdm)}%;background:${x.c}"></i></div><b style="font-size:12.5px">${fmt(x.n)} โรง · ${x.avg.toFixed(0)}</b></div>`).join('');
+  $('dltvModes').innerHTML = md.map(x => `<div class="hbar" style="grid-template-columns:minmax(140px,200px) minmax(0,1fr) 110px" data-tip="<b>${esc(x.m)}</b><br>${fmt(x.n)} โรงเรียน"><span style="font-size:13px">${esc(x.m)}</span><div class="track"><i style="width:${pct(x.n, mdm)}%;background:${x.c}"></i></div><b style="font-size:12.5px">${fmt(x.n)} โรง · TV ${fmt(x.tv)}</b></div>`).join('');
 
   /* ปีที่เคยได้รับ */
   const ySch = SCHOOLS.filter(s => isEligible(s) && schoolMatch(s, 'year')), yRec = curRecs().filter(r => r.status !== 'rejected' && recMatch(r, 'year'));
@@ -1524,7 +1511,7 @@ function renderApprList() {
     <div><span>TV ชำรุดที่แจ้ง</span><b>${fmt(T.br)}</b><span>เครื่อง</span></div><div class="g"><span>อนุมัติทดแทน</span><b>${fmt(T.ok)}</b><span>ชุด${T.br ? ' · ' + pct(T.ok, T.br).toFixed(0) + '% ของที่ชำรุด' : ''}</span></div>
     <div><span>นักเรียนที่ได้ประโยชน์</span><b>${fmt(T.st)}</b><span>คน${price ? ' · งบ ' + (T.ok * price).toLocaleString('th-TH') + ' บาท' : ''}</span></div>`;
   $('apprRows').innerHTML = rows.length ? shown.map((r, i) => {
-    const s = SCHOOL_BY_ID.get(r.sid) || schoolOf(r), rooms = roomsOf(r), br = brokenRooms(r), sc = r.score || 0, ap = r.approval || {};
+    const s = SCHOOL_BY_ID.get(r.sid) || schoolOf(r), rooms = roomsOf(r), br = brokenRooms(r), ap = r.approval || {};
     const okN = rooms.filter(x => x.state === 'ใช้งานได้').length, none = rooms.filter(x => x.state === 'ไม่มี TV').length;
     return `<tr class="click" onclick="openRequest('${r.id}')"><td class="r num muted">${i + 1}</td>
       <td><b style="font-weight:600">${esc(s.name)}</b>${hasMergePlan(r) ? ' <span class="badge b-amber plain" title="' + esc(recPlan(r)) + '">แผนยุบ/ควบรวม</span>' : ''}<br><span class="muted" style="font-size:12px">${esc(codeOf(s))} · อ.${esc(s.amphoe || '')} จ.${esc(s.province || '')} · ${esc(recSize(r).replace('ขนาด', ''))}</span></td>
@@ -1532,7 +1519,7 @@ function renderApprList() {
       <td style="font-size:12.5px"><span style="color:var(--green-ink)">ใช้ได้ ${okN}</span> · <span style="color:var(--red-ink)">ชำรุด ${br.length}</span>${none ? ` · ไม่มี ${none}` : ''}<br><span class="muted">${esc([...new Set(br.map(x => x.symptom).filter(Boolean))].join(', '))}</span></td>
       <td class="r num"><b style="font-size:16px;color:var(--green-ink)">${fmt(tvApproved(r))}</b><span class="muted" style="font-size:13px">/${br.length}</span></td>
       <td style="font-size:12.5px">${esc((ap.rooms || []).join(', '))}${ap.note ? `<br><span class="muted">${esc(ap.note)}</span>` : ''}</td>
-      <td><span class="score-pill" style="${dltvStyle(sc)}">${sc}</span>${ap.rank || RK.get(r.id) ? `<br><span class="muted" style="font-size:11.5px">อันดับ ${fmt(ap.rank || RK.get(r.id))}</span>` : ''}</td>
+      <td>${ap.rank || RK.get(r.id) ? `<b>${fmt(ap.rank || RK.get(r.id))}</b>` : '–'}<br><span class="muted" style="font-size:11.5px">ยื่น ${r.submittedAt ? thDate(r.submittedAt) : '–'}</span></td>
       <td style="font-size:12.5px;white-space:nowrap">${ap.at ? thDate(ap.at) : '–'}${ap.auto ? '<br><span class="badge b-sky plain">จัดสรรอัตโนมัติ</span>' : ''}</td></tr>`;
   }).join('') + (rows.length > shown.length ? `<tr><td colspan="8" style="text-align:center"><button class="btn ghost sm" onclick="event.stopPropagation(); UI.apprLimit=${lim + 50}; renderApprList()">แสดงเพิ่ม (เหลืออีก ${fmt(rows.length - shown.length)} โรง)</button></td></tr>` : '')
     : '<tr><td colspan="8" class="empty">ยังไม่มีโรงเรียนที่อนุมัติตามตัวกรองนี้</td></tr>';
@@ -1540,12 +1527,12 @@ function renderApprList() {
 }
 function exportApprCsv() {
   const { rows, RK } = apprRecs(); if (!rows.length) { toast('ไม่มีรายชื่อให้ส่งออก', true); return; }
-  const head = ['ลำดับ', 'รหัสกระทรวง', 'SMIS', 'โรงเรียน', 'อำเภอ', 'จังหวัด', 'ภูมิภาค', 'สังกัด', 'ขนาด', 'ประเภท', 'ปีที่เคยได้รับ', 'TV เดิม 55"', 'TV เดิม 49"', 'TV เดิมรวม', 'ห้องที่แจ้ง', 'ใช้งานได้', 'ชำรุด', 'ไม่มี TV', 'อาการชำรุด', 'อนุมัติ (ชุด)', 'ชั้นที่อนุมัติ', 'หมายเหตุการอนุมัติ', 'คะแนน DLTV', 'อันดับ', 'วันที่ยื่น', 'วันที่อนุมัติ', 'นักเรียน', 'ผู้ประสานงาน', 'โทร'];
+  const head = ['ลำดับ', 'รหัสกระทรวง', 'SMIS', 'โรงเรียน', 'อำเภอ', 'จังหวัด', 'ภูมิภาค', 'สังกัด', 'ขนาด', 'ประเภท', 'ปีที่เคยได้รับ', 'TV เดิม 55"', 'TV เดิม 49"', 'TV เดิมรวม', 'ห้องที่แจ้ง', 'ใช้งานได้', 'ชำรุด', 'ไม่มี TV', 'อาการชำรุด', 'อนุมัติ (ชุด)', 'ชั้นที่อนุมัติ', 'หมายเหตุการอนุมัติ', 'ลำดับคิว', 'วันที่ยื่น', 'วันที่อนุมัติ', 'นักเรียน', 'ผู้ประสานงาน', 'โทร'];
   const cell = (v) => { const x = String(v == null ? '' : v); return /^\d{8,}$/.test(x) ? '="' + x + '"' : /[",\n]/.test(x) ? '"' + x.replace(/"/g, '""') + '"' : x; };
   const lines = rows.map((r, i) => { const s = SCHOOL_BY_ID.get(r.sid) || schoolOf(r), rooms = roomsOf(r), br = brokenRooms(r), ap = r.approval || {}, f = r.form || {};
     return [i + 1, s.moe || '', s.smis || '', s.name, s.amphoe, s.province, s.region || '', s.aff || '', recSize(r), recType(r), String(s.years || s.year || ''), num(s.tv55), num(s.tv49), oldTv(s), rooms.length,
       rooms.filter(x => x.state === 'ใช้งานได้').length, br.length, rooms.filter(x => x.state === 'ไม่มี TV').length, [...new Set(br.map(x => x.symptom).filter(Boolean))].join(' / '),
-      tvApproved(r), (ap.rooms || []).join(' '), ap.note || '', r.score || 0, ap.rank || RK.get(r.id) || '', r.submittedAt || '', ap.at || '', f.students || '', f.coordName || '', f.coordPhone || ''].map(cell).join(','); });
+      tvApproved(r), (ap.rooms || []).join(' '), ap.note || '', ap.rank || RK.get(r.id) || '', r.submittedAt || '', ap.at || '', f.students || '', f.coordName || '', f.coordPhone || ''].map(cell).join(','); });
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\ufeff' + [head.join(','), ...lines].join('\r\n')], { type: 'text/csv;charset=utf-8' }));
   a.download = `โรงเรียนที่อนุมัติ_${todayStr()}.csv`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
 }
@@ -1663,9 +1650,12 @@ function schoolBoxHtml(s) {
 async function pickSchool(sid) {
   const s = SCHOOL_BY_ID.get(sid); if (!s) return;
   document.querySelectorAll('.ac').forEach(a => a.classList.add('hidden'));
-  if (s.closed) { resetForm(false); $('schoolQ').value = s.name; popup({ type: 'warn', title: 'ยื่นคำขอไม่ได้', msg: `<b>${esc(s.name)}</b> มีสถานะเลิกสถานศึกษา/โอน ในทะเบียนเดิม<br>หากข้อมูลไม่ถูกต้องกรุณาติดต่อเจ้าหน้าที่` }); return; }
-  if (!isEligible(s)) { resetForm(false); $('schoolQ').value = s.name; $('schoolBox').innerHTML = schoolBoxHtml(s); $('submitBtn').disabled = true;
-    popup({ type: 'info', title: 'ยังไม่อยู่ในเกณฑ์การจัดสรรรอบนี้', msg: `<b>${esc(s.name)}</b> เป็นโรงเรียนเป้าหมาย${yearLabel(s)}<br>การจัดสรรปีงบประมาณ ${esc(SETTINGS.fy)} สำหรับโรงเรียนเป้าหมาย<b>ตั้งแต่ปี ${minYear()} ขึ้นไป</b><br><span class="muted">หากข้อมูลไม่ถูกต้อง กรุณาติดต่อเจ้าหน้าที่มูลนิธิ</span>` }); return; }
+  /* โรงเรียนที่ไม่มีสิทธิ์: แจ้งแล้วล้างแบบฟอร์ม (ล็อกไว้ กรอกต่อไม่ได้) */
+  if (s.closed) { resetForm(false); $('schoolQ').value = s.name; $('schoolBox').innerHTML = schoolBoxHtml(s);
+    await popup({ type: 'warn', title: 'ยื่นคำขอไม่ได้', msg: `<b>${esc(s.name)}</b> มีสถานะเลิกสถานศึกษา/โอน ในทะเบียนเดิม<br>หากข้อมูลไม่ถูกต้อง กรุณาติดต่อเจ้าหน้าที่มูลนิธิ<br>โทร 02 282 6734 ต่อ 1800–1801` }); resetForm(false); return; }
+  if (!isEligible(s)) { resetForm(false); $('schoolQ').value = s.name; $('schoolBox').innerHTML = schoolBoxHtml(s);
+    await popup({ type: 'info', title: 'ไม่อยู่ในโครงการจัดหา TV ทดแทน', msg: `<b>${esc(s.name)}</b> เป็นโรงเรียนเป้าหมาย${yearLabel(s)}<br>โครงการจัดหา TV ทดแทน ปีงบประมาณ ${esc(SETTINGS.fy)} สำหรับโรงเรียนเป้าหมาย<b>ปี ${minYear()}–${YEARS[YEARS.length - 1]}</b> เท่านั้น<br><span class="muted">หากข้อมูลไม่ถูกต้อง กรุณาติดต่อเจ้าหน้าที่มูลนิธิ โทร 02 282 6734 ต่อ 1800–1801</span>`, ok: 'ตกลง' });
+    resetForm(false); return; }
   let ex = null;
   if (UI.role === 'admin') ex = curRecs().find(r => canonSid(r.sid) === sid) || null;
   else { busy(true, 'กำลังตรวจสอบคำขอเดิม…'); try { ex = await fetchMine(sid); } catch (e) {} busy(false); }
@@ -1681,7 +1671,7 @@ async function pickSchool(sid) {
     return;
   }
   resetForm(false);
-  UI.formSchool = s; $('schoolQ').value = s.name; $('schoolBox').innerHTML = schoolBoxHtml(s);
+  UI.formSchool = s; $('schoolQ').value = s.name; $('schoolBox').innerHTML = schoolBoxHtml(s); setFormLock(false);
   const f = $('reqForm');
   f.students.value = s.students || ''; f.teachers.value = s.teachers || ''; f.schoolSize.value = regSize(s); f.schoolType.value = regType(s);
   f.coordName.value = s.coord || ''; f.coordPhone.value = s.phone || ''; f.directorName.value = String(s.director || '').replace(/\s+/g, ' ');
@@ -1719,7 +1709,7 @@ function collectForm() {
 function loadIntoForm(rec) {
   resetForm(false);
   const s = SCHOOL_BY_ID.get(rec.sid) || schoolOf(rec), d = rec.form || {}, f = $('reqForm');
-  UI.formSchool = s; UI.editing = clone(rec);
+  UI.formSchool = s; UI.editing = clone(rec); setFormLock(false);
   $('schoolQ').value = s.name; $('schoolBox').innerHTML = schoolBoxHtml(s);
   ['students', 'teachers', 'special', 'schoolSize', 'schoolType', 'mergeWith', 'mergeYear', 'reason', 'signal', 'dish', 'internet', 'dltvUse', 'dltvDays', 'hoursPlan', 'teacherShort', 'combined', 'useNote', 'coordName', 'coordPos', 'coordPhone', 'directorName', 'directorPos', 'directorPhone'].forEach(k => { if (f[k] && d[k] != null) f[k].value = d[k]; });
   f.querySelectorAll('[name=teacherFull]').forEach(x => x.checked = d.teacherFull === x.value); toggleTeacher();
@@ -1739,9 +1729,18 @@ function loadIntoForm(rec) {
   $('submitBtn').innerHTML = ic('check') + 'บันทึกการแก้ไขคำขอ';
   updateToc();
 }
+/* ล็อกแบบฟอร์ม: กรอกได้เมื่อเลือกโรงเรียนที่มีสิทธิ์แล้วเท่านั้น */
+function setFormLock(on) {
+  const f = $('reqForm'); if (!f) return;
+  const parts = [...f.querySelectorAll('#s1 > *:not(.card-t):not(.school-search):not(#schoolBox):not(#lockNote), #s2, #s3, #s4, #s5, .form-actions')];
+  parts.forEach(el => { el.classList.toggle('flocked', on); if (on) el.setAttribute('inert', ''); else el.removeAttribute('inert'); });
+  let n = $('lockNote');
+  if (on && !n) { n = document.createElement('div'); n.id = 'lockNote'; n.className = 'lock-note'; n.innerHTML = ic('search') + '<span>ค้นหาและเลือกโรงเรียนก่อน จึงจะกรอกแบบคำขอได้ (เฉพาะโรงเรียนเป้าหมายปี <b class="minYearText">' + esc(minYear()) + '</b> ขึ้นไป)</span>'; $('schoolBox').after(n); }
+  if (n) n.classList.toggle('hidden', !on);
+}
 function resetForm(ask) {
   const go = () => {
-    $('reqForm').reset(); UI.formSchool = null; UI.rooms = []; UI.geo = null; UI.editing = null;
+    $('reqForm').reset(); UI.formSchool = null; setFormLock(true); UI.rooms = []; UI.geo = null; UI.editing = null;
     $('schoolQ').value = ''; $('schoolBox').innerHTML = ''; $('formStatus').innerHTML = '';
     $('geoText').textContent = 'ใช้ประกอบการวางแผนจัดส่ง'; $('submitBtn').innerHTML = ic('check') + 'ส่งคำขอรับจัดสรร'; $('submitBtn').disabled = false;
     $('reqForm').querySelectorAll('.invalid').forEach(x => x.classList.remove('invalid')); $('teacherMore').classList.add('hidden'); $('planMore').classList.add('hidden'); $('dltvMore').classList.add('hidden'); $('dltvNo').classList.add('hidden'); renderDltvGrades([]); renderRooms();
@@ -1898,41 +1897,39 @@ function unitCards(r, selectable) {
 }
 
 /* ═════════ จัดสรรอัตโนมัติ ═════════
-   ลำดับ: คะแนน DLTV มาก → TV ชำรุดมาก → ยื่นก่อน
-   ผู้มีสิทธิ์: ใช้ DLTV · ผ่านการตรวจรูปแล้ว (หรือรวมที่ยังไม่ตรวจ ถ้าเลือก) · คะแนน DLTV ถึงขั้นต่ำ */
+   ไม่มีเกณฑ์คะแนน: ทดแทนทุกเครื่องที่ชำรุดและผ่านการตรวจรูป (หรือรวมที่ยังไม่ตรวจ ถ้าเลือก) ถ้าเครื่องไม่พอ ยื่นก่อนได้ก่อน */
 UI.alloc = { includeUnreviewed: false, partial: true, limit: 60, plan: null };
 function rankMap() {
   const m = new Map();
-  curRecs().filter(r => ['submitted', 'returned', 'reviewed', 'approved'].includes(r.status) && usesDltv(r.form || {})).sort(rankCompare).forEach((r, i) => m.set(r.id, i + 1));
+  curRecs().filter(r => ['submitted', 'returned', 'reviewed', 'approved'].includes(r.status)).sort(rankCompare).forEach((r, i) => m.set(r.id, i + 1));
   return m;
 }
 function allocSupply() { return num(SETTINGS.supply); }
 function computeAlloc() {
-  const o = UI.alloc, minScore = num(SETTINGS.minScore);
+  const o = UI.alloc;
   const approvedTv = curRecs().filter(r => r.status === 'approved').reduce((a, r) => a + tvApproved(r), 0);
   const supply = allocSupply(), left0 = Math.max(0, supply - approvedTv);
   const statuses = o.includeUnreviewed ? ['reviewed', 'submitted'] : ['reviewed'];
-  const pool = curRecs().filter(r => statuses.includes(r.status) && usesDltv(r.form || {}) && quotaOf(r) > 0).sort(rankCompare);
+  const pool = curRecs().filter(r => statuses.includes(r.status) && quotaOf(r) > 0).sort(rankCompare);
   let left = left0;
   const rows = pool.map(r => {
-    const need = quotaOf(r), sc = r.score || 0;
+    const need = quotaOf(r);
     let give = 0, why = '';
-    if (sc < minScore) why = `คะแนน DLTV ต่ำกว่าขั้นต่ำ (${minScore})`;
-    else if (left >= need) give = need;
+    if (left >= need) give = need;
     else if (left > 0 && o.partial) { give = left; why = 'ได้บางส่วน (เครื่องหมด)'; }
     else why = 'เครื่องไม่พอในรอบนี้';
     left -= give;
     return { r, need, give, why, left };
   });
-  const skippedLow = rows.filter(x => x.why.startsWith('คะแนน')).length;
-  const unreviewed = curRecs().filter(r => r.status === 'submitted' && usesDltv(r.form || {})).length;
+  const skippedLow = 0;
+  const unreviewed = curRecs().filter(r => r.status === 'submitted').length;
   return { supply, approvedTv, left0, rows, given: rows.reduce((a, x) => a + x.give, 0), full: rows.filter(x => x.give && x.give === x.need).length, part: rows.filter(x => x.give && x.give < x.need).length, none: rows.filter(x => !x.give).length, skippedLow, unreviewed, leftAfter: Math.max(0, left) };
 }
 function renderAlloc() {
   const o = UI.alloc, A = computeAlloc(), price = num(SETTINGS.price);
   UI.alloc.plan = A;
   $('alSupply').value = A.supply || '';
-  $('alMin').value = num(SETTINGS.minScore) || '';
+
   $('alUnrev').checked = o.includeUnreviewed; $('alPartial').checked = o.partial;
   const kpi = (cls, l, v, s) => `<div class="kpi ${cls}"><span class="l">${l}</span><span class="v">${v}</span><span class="s">${s}</span></div>`;
   $('alKpis').innerHTML =
@@ -1943,14 +1940,13 @@ function renderAlloc() {
   const warn = [];
   if (!A.supply) warn.push('ใส่จำนวนเครื่องที่มีให้จัดสรรก่อน');
   if (!o.includeUnreviewed && A.unreviewed) warn.push(`มี ${fmt(A.unreviewed)} โรงเรียนที่ยังไม่ได้ตรวจรูป จึงยังไม่อยู่ในรายการ <a href="#" onclick="event.preventDefault(); UI.apFilter='submitted'; aPage('approve'); renderApprove()">ไปตรวจรูป</a>`);
-  if (A.skippedLow) warn.push(`${fmt(A.skippedLow)} โรงเรียนคะแนน DLTV ต่ำกว่าขั้นต่ำ`);
   $('alWarn').innerHTML = warn.map(w => `<div class="note b-gold">${ic('alert')}<span>${w}</span></div>`).join('');
   const shown = A.rows.slice(0, o.limit);
   $('alRows').innerHTML = A.rows.length ? shown.map((x, i) => {
     const s = SCHOOL_BY_ID.get(x.r.sid) || schoolOf(x.r), st = x.give === x.need ? ['b-green', 'ได้ครบ'] : x.give ? ['b-gold', 'ได้บางส่วน'] : ['b-gray', 'ยังไม่ได้'];
     return `<tr class="click${x.give ? '' : ' dim'}" onclick="openRequest('${x.r.id}')"><td class="c"><b>${i + 1}</b></td>
       <td><b style="font-weight:600">${esc(s.name)}</b>${hasMergePlan(x.r) ? ' <span class="badge b-amber plain">แผนยุบ/ควบรวม</span>' : ''}<br><span class="muted" style="font-size:12px">${esc(codeOf(s))} · จ.${esc(s.province)} · ${badge(x.r.status)}</span></td>
-      <td><span class="score-pill" style="${dltvStyle(x.r.score)}">${x.r.score || 0}</span></td>
+      <td style="font-size:12.5px;white-space:nowrap">${x.r.submittedAt ? thDate(x.r.submittedAt) : '–'}</td>
       <td class="muted" style="font-size:12.5px">${esc((x.r.form || {}).dltvUse || '')}</td>
       <td class="r num"><b>${fmt(x.need)}</b></td><td class="r num"><b style="color:${x.give ? 'var(--green-ink)' : 'var(--ink-3)'}">${fmt(x.give)}</b></td>
       <td class="r num muted">${fmt(Math.max(0, x.left))}</td>
@@ -1962,7 +1958,7 @@ function renderAlloc() {
 }
 function dltvStyle(sc) { sc = sc || 0; return sc >= 80 ? 'background:var(--green-soft);color:var(--green-ink)' : sc >= 60 ? 'background:var(--primary-soft);color:var(--primary-2)' : sc >= 40 ? 'background:var(--gold-soft);color:var(--gold-ink)' : 'background:#EEF1F6;color:var(--ink-2)'; }
 async function saveAllocSettings() {
-  SETTINGS.supply = num($('alSupply').value); SETTINGS.minScore = num($('alMin').value);
+  SETTINGS.supply = num($('alSupply').value); SETTINGS.minScore = 0;
   try { await saveSettingsRemote(); } catch (e) { return; }
   renderAlloc(); toast('บันทึกจำนวนเครื่องและเกณฑ์แล้ว');
 }
@@ -1981,9 +1977,9 @@ async function confirmAlloc() {
   for (const x of go) {
     const r = clone(x.r), rooms = brokenRooms(r).map(y => y.name).slice(0, x.give);
     r.status = 'approved';
-    r.approval = { tv: x.give, rooms, at: todayStr(), note: x.give < x.need ? `จัดสรรอัตโนมัติบางส่วน ${x.give}/${x.need} ชุด` : 'จัดสรรอัตโนมัติ', auto: true, round, rank: A.rows.indexOf(x) + 1, dltvScore: r.score || 0 };
+    r.approval = { tv: x.give, rooms, at: todayStr(), note: x.give < x.need ? `จัดสรรอัตโนมัติบางส่วน ${x.give}/${x.need} ชุด` : 'จัดสรรอัตโนมัติ', auto: true, round, rank: A.rows.indexOf(x) + 1 };
     if (!r.review) r.review = { note: '', at: nowIso() };
-    addHistory(r, `จัดสรรอัตโนมัติ ${x.give} ชุด (อันดับ ${A.rows.indexOf(x) + 1} · คะแนน DLTV ${r.score || 0})`);
+    addHistory(r, `จัดสรรอัตโนมัติ ${x.give} ชุด (ลำดับ ${A.rows.indexOf(x) + 1} · ยื่นก่อนได้ก่อน)`);
     n++; if (ONLINE) $('popT') && ($('popT').textContent = `กำลังบันทึก ${n}/${go.length}`);
     try { await persist('saveRecord', r); } catch (e) { renderAlloc(); return; }
   }
@@ -1993,9 +1989,9 @@ async function confirmAlloc() {
 function exportAllocCsv() {
   const A = computeAlloc();
   if (!A.rows.length) return;
-  const head = ['อันดับ', 'รหัสกระทรวง', 'โรงเรียน', 'อำเภอ', 'จังหวัด', 'สังกัด', 'คะแนน DLTV', 'รูปแบบการใช้ DLTV', 'TV ชำรุด (ขอ)', 'จัดสรร', 'ผล', 'หมายเหตุ'];
+  const head = ['อันดับ', 'รหัสกระทรวง', 'โรงเรียน', 'อำเภอ', 'จังหวัด', 'สังกัด', 'วันที่ยื่น', 'รูปแบบการใช้ DLTV', 'TV ชำรุด (ขอ)', 'จัดสรร', 'ผล', 'หมายเหตุ'];
   const cell = (v) => { const s = String(v == null ? '' : v); return /^\d{8,}$/.test(s) ? '="' + s + '"' : /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
-  const lines = A.rows.map((x, i) => { const s = SCHOOL_BY_ID.get(x.r.sid) || schoolOf(x.r); return [i + 1, s.moe || '', s.name, s.amphoe, s.province, s.aff || '', x.r.score || 0, (x.r.form || {}).dltvUse || '', x.need, x.give, x.give === x.need ? 'ได้ครบ' : x.give ? 'ได้บางส่วน' : 'ยังไม่ได้', x.why].map(cell).join(','); });
+  const lines = A.rows.map((x, i) => { const s = SCHOOL_BY_ID.get(x.r.sid) || schoolOf(x.r); return [i + 1, s.moe || '', s.name, s.amphoe, s.province, s.aff || '', x.r.submittedAt || '', (x.r.form || {}).dltvUse || '', x.need, x.give, x.give === x.need ? 'ได้ครบ' : x.give ? 'ได้บางส่วน' : 'ยังไม่ได้', x.why].map(cell).join(','); });
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['﻿' + [head.join(','), ...lines].join('\r\n')], { type: 'text/csv;charset=utf-8' }));
   a.download = `ผลจัดสรรอัตโนมัติ_${todayStr()}.csv`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
 }
@@ -2009,7 +2005,6 @@ function renderQuota() {
     <div class="bar"><i style="width:${Math.min(100, pct(ok, broken))}%"></i></div>
     <div class="row"><span>อนุมัติแล้ว <b>${fmt(ok)}</b></span><span>รอพิจารณา <b>${fmt(waitN)}</b></span></div>
     ${num(SETTINGS.price) ? `<div class="row"><span>งบที่อนุมัติแล้ว</span><b>${fmt(ok * num(SETTINGS.price))} บาท</b></div>` : ''}`;
-  $('criteria').innerHTML = CRITERIA.map(c => `<div class="crit" data-tip="${esc(c.how)}"><div class="top"><span>${c.t}</span><b>${c.w}</b></div><div class="bar" style="margin:0"><i style="width:${c.w / CRIT_MAX * 100}%;background:${c.col}"></i></div></div>`).join('');
 }
 const AP_F = [['submitted', 'รอตรวจสอบ', ['submitted']], ['reviewed', 'รออนุมัติ', ['reviewed']], ['returned', 'ส่งกลับแก้ไข', ['returned']], ['approved', 'อนุมัติแล้ว', ['approved']], ['rejected', 'ไม่อนุมัติ', ['rejected']], ['all', 'ทั้งหมด', null]];
 function renderApprove() {
@@ -2022,10 +2017,9 @@ function renderApprove() {
   $('apAll').disabled = !canSel; $('apAll').checked = false;
   const shown = rows.slice(0, UI.apLimit);
   $('apRows').innerHTML = rows.length ? shown.map(r => {
-    const s = SCHOOL_BY_ID.get(r.sid) || schoolOf(r), rooms = roomsOf(r), br = brokenRooms(r), sc = r.score || 0;
+    const s = SCHOOL_BY_ID.get(r.sid) || schoolOf(r), rooms = roomsOf(r), br = brokenRooms(r);
     const ok = rooms.filter(x => x.state === 'ใช้งานได้').length, none = rooms.filter(x => x.state === 'ไม่มี TV').length;
     const photos = br.filter(x => x.photo).length;
-    const scStyle = sc >= 70 ? 'background:var(--red-soft);color:var(--red-ink)' : sc >= 50 ? 'background:var(--gold-soft);color:var(--gold-ink)' : 'background:#EEF1F6;color:var(--ink-2)';
     return `<tr class="click" onclick="openRequest('${r.id}')">
       <td onclick="event.stopPropagation()"><input type="checkbox" aria-label="เลือก ${esc(s.name)}" ${canSel ? '' : 'disabled'} ${UI.apSel.has(r.id) ? 'checked' : ''} onchange="apToggle('${r.id}', this.checked)"></td>
       <td><b style="font-weight:600">${esc(s.name)}</b>${hasMergePlan(r) ? ' <span class="badge b-amber plain" title="' + esc(recPlan(r)) + '">แผนยุบ/ควบรวม</span>' : ''}<br><span class="muted" style="font-size:12px">${esc(codeOf(s))} · จ.${esc(s.province)} · ${esc(recSize(r).replace('ขนาด', ''))}</span></td>
@@ -2033,7 +2027,7 @@ function renderApprove() {
       <td style="font-size:12.5px"><span style="color:var(--green-ink)">ใช้ได้ ${ok}</span> · <span style="color:var(--red-ink)">ชำรุด ${br.length}</span>${none ? ` · ไม่มี ${none}` : ''}<br><span class="muted">${esc(br.map(x => x.name).join(', '))}</span></td>
       <td class="r num"><b style="font-size:16px">${r.status === 'approved' ? fmt(tvApproved(r)) + '<span class="muted" style="font-weight:400;font-size:13px">/' + br.length + '</span>' : br.length}</b></td>
       <td>${photos === br.length && br.length ? `<span class="badge b-green">${photos}/${br.length}</span>` : `<span class="badge b-amber">${photos}/${br.length}</span>`}</td>
-      <td><span class="score-pill" style="${dltvStyle(sc)}">${sc}</span>${RK.get(r.id) ? `<br><span class="muted" style="font-size:11.5px">อันดับ ${fmt(RK.get(r.id))}</span>` : !usesDltv(r.form || {}) ? '<br><span class="badge b-red plain">ไม่ใช้ DLTV</span>' : ''}</td>
+      <td>${RK.get(r.id) ? `<b>${fmt(RK.get(r.id))}</b>` : '–'}<br><span class="muted" style="font-size:11.5px">ยื่น ${r.submittedAt ? thDate(r.submittedAt) : '–'}</span></td>
       <td>${badge(r.status)}</td></tr>`;
   }).join('') + (rows.length > shown.length ? `<tr><td colspan="8" style="text-align:center"><button class="btn ghost sm" onclick="UI.apLimit+=50; renderApprove()">แสดงเพิ่ม (เหลืออีก ${fmt(rows.length - shown.length)} รายการ)</button></td></tr>` : '') : '<tr><td colspan="8" class="empty">ไม่มีคำขอในสถานะนี้</td></tr>';
   renderBulk();
@@ -2068,13 +2062,13 @@ function kv(pairs) { return `<div class="kv">${pairs.map(([k, v]) => `<div><smal
 function updApCount() { const n = document.querySelectorAll('.apUnit:checked').length; const el = $('apCount'); if (el) el.textContent = n; }
 function openRequest(id) {
   const r = RECORDS.find(x => x.id === id); if (!r) return;
-  const s = SCHOOL_BY_ID.get(r.sid) || schoolOf(r), f = r.form || {}, sc = scoreOf(r), rooms = roomsOf(r);
+  const s = SCHOOL_BY_ID.get(r.sid) || schoolOf(r), f = r.form || {}, rooms = roomsOf(r);
   const editable = ['submitted', 'reviewed', 'returned'].includes(r.status);
   const yn = (q) => { const v = (f.ready || {})[q.k]; return v ? `<span class="badge ${v === q.good ? 'b-green' : 'b-amber'}">${v === 'yes' ? 'ใช่' : 'ไม่ใช่'}</span>` : '—'; };
   const body = `${hasMergePlan(r) ? `<div class="note b-amber">${ic('alert')}<span><b>โรงเรียนแจ้งว่า${esc(recPlan(r))}</b>${f.mergeWith ? ' · ' + esc(f.mergeWith) : ''}${f.mergeYear ? ' (ปี ' + esc(f.mergeYear) + ')' : ''}<br>ควรพิจารณาว่าจะจัดสรรให้หรือย้ายเครื่องไปโรงเรียนที่ควบรวม</span></div>` : ''}
     <div class="dsec"><h3>TV ชำรุดที่แจ้ง ${tvBroken(r)} เครื่อง ${editable ? '<span class="muted" style="font-weight:400;font-size:12.5px">· ติ๊กออกเครื่องที่รูปไม่ชัดหรือไม่ผ่านเกณฑ์</span>' : ''}</h3>${unitCards(r, editable)}</div>
     <div class="dsec"><h3>TV ทุกชั้นเรียน</h3><div class="tbl-box"><table class="compact"><thead><tr><th>ชั้น/ห้อง</th><th class="r">นักเรียน</th><th>สถานะ TV</th><th>อาการ</th></tr></thead><tbody>${rooms.map(x => `<tr><td>${esc(x.name)}</td><td class="r">${fmt(x.students)}</td><td><span class="badge ${x.state === 'ชำรุด' ? 'b-red' : x.state === 'ใช้งานได้' ? 'b-green' : 'b-gray'} plain">${esc(x.state)}</span></td><td>${esc(x.symptom || '')}</td></tr>`).join('')}</tbody></table></div></div>
-    <div class="dsec"><h3>คะแนนการใช้ DLTV ${sc.total} / 100 ${rankMap().get(r.id) ? '<span class="badge b-blue plain">อันดับ ' + fmt(rankMap().get(r.id)) + '</span>' : ''}</h3>${usesDltv(f) ? `<div style="display:flex;flex-direction:column;gap:8px">${CRITERIA.map(c => `<div class="hbar" style="grid-template-columns:minmax(150px,230px) minmax(0,1fr) 54px" data-tip="${esc(c.how)}"><span style="font-size:13px">${c.t}</span><div class="track"><i style="width:${pct(sc.parts[c.k], c.w)}%;background:${c.col}"></i></div><b>${sc.parts[c.k].toFixed(0)}/${c.w}</b></div>`).join('')}</div>` : '<div class="note b-red">' + ic('alert') + '<span>โรงเรียนแจ้งว่ายังไม่ได้ใช้ DLTV · ไม่อยู่ในเกณฑ์จัดสรร</span></div>'}</div>
+    ${rankMap().get(r.id) ? `<div class=\"note b-blue\">${ic('info')}<span>ลำดับคิวการจัดสรร <b>${fmt(rankMap().get(r.id))}</b> (ยื่นก่อนได้ก่อน)</span></div>` : ''}
     <div class="dsec"><h3>ข้อมูลโรงเรียน</h3>${kv([['รหัสกระทรวง / SMIS', `${esc(s.moe || '—')} / ${esc(s.smis || '—')}`], ['อำเภอ / จังหวัด', esc(s.amphoe + ', ' + s.province)], ['สังกัด', esc(s.aff || '')], ['เป็นเป้าหมายมูลนิธิ', yearLabel(s)], ['TV เดิมจากมูลนิธิ', `55" × ${fmt(s.tv55)} · 49" × ${fmt(s.tv49)}`], ['นักเรียน / ครู', `${fmt(f.students)} / ${fmt(f.teachers)}`], ['ขนาด / ประเภท', esc(recSize(r) + ' · ' + recType(r))], ['ต้นสังกัด', esc(agencyOf(s.aff))], ['แผนยุบ / ควบรวม', hasMergePlan(r) ? `<span class="badge b-amber">${esc(recPlan(r))}</span><br>${esc(f.mergeWith || '')}${f.mergeYear ? ' · ปี ' + esc(f.mergeYear) : ''}` : esc(recPlan(r))], ['พื้นที่พิเศษ', esc(f.special)], ['เหตุผล', esc(f.reason)]])}</div>
     <div class="dsec"><h3>สัญญาณและความพร้อม</h3>${kv([['ช่องทางรับสัญญาณ', esc(f.signal)], ['จานและกล่องรับสัญญาณ', esc(f.dish)], ['อินเทอร์เน็ต', esc(f.internet)]].concat(READY_QS.map(q => [q.t, yn(q)])))}</div>
     <div class="dsec"><h3>การใช้ DLTV และครู</h3>${kv([['ครูครบชั้น', f.teacherFull === 'ไม่ครบชั้น' ? `<span class="badge b-amber plain">ไม่ครบ ${fmt(f.teacherShort)} ชั้น</span>${f.combined ? ' ' + esc(f.combined) : ''}` : f.teacherFull ? '<span class="badge b-green plain">ครบทุกชั้น</span>' : ''], ['ใช้ DLTV', usesDltv(f) ? '<span class="badge b-green plain">ใช้อยู่</span>' : '<span class="badge b-red plain">ยังไม่ได้ใช้</span>'], ['รูปแบบการใช้', esc(f.dltvUse)], ['วันต่อสัปดาห์', f.dltvDays ? fmt(f.dltvDays) + ' วัน' : ''], ['ชั่วโมง/สัปดาห์/ห้อง', f.hoursPlan ? fmt(f.hoursPlan) : ''], ['ชั้นที่ใช้ DLTV', esc((f.dltvGrades || []).join(', '))], ['วิชาที่ใช้', esc((f.subjects || []).join(', '))], ['รายละเอียดเพิ่มเติม', esc(f.useNote)]])}</div>
@@ -2171,9 +2165,7 @@ function buildReport(opt) {
   if (topYr && topYr.tv) findings.push(`กลุ่มโรงเรียนเป้าหมาย${topYr.label} แจ้ง TV ชำรุดมากที่สุด ${fmt(topYr.tv)} เครื่อง จาก ${fmt(topYr.req)} โรงเรียน`);
   const sc = {}; active.forEach(r => brokenRooms(r).forEach(x => { const k = x.symptom || 'ไม่ระบุ'; sc[k] = (sc[k] || 0) + 1; }));
   const se = Object.entries(sc).sort((a, b) => b[1] - a[1]);
-  const dlR = active.filter(r => usesDltv(r.form || {}));
-  if (dlR.length) findings.push(`คะแนนการใช้ DLTV เฉลี่ย ${(dlR.reduce((a, r) => a + (r.score || 0), 0) / dlR.length).toFixed(1)} จาก 100 · โรงเรียนที่ได้ 80 คะแนนขึ้นไป ${fmt(dlR.filter(r => (r.score || 0) >= 80).length)} แห่ง`);
-  if (num(SETTINGS.supply)) findings.push(`เครื่องที่มีให้จัดสรร ${fmt(SETTINGS.supply)} ชุด จัดสรรไปแล้ว ${fmt(tvApp)} ชุด คงเหลือ ${fmt(Math.max(0, num(SETTINGS.supply) - tvApp))} ชุด · จัดลำดับตามคะแนนการใช้ DLTV แล้วจึงดูจำนวน TV ชำรุด`);
+  if (num(SETTINGS.supply)) findings.push(`เครื่องที่มีให้จัดสรร ${fmt(SETTINGS.supply)} ชุด จัดสรรไปแล้ว ${fmt(tvApp)} ชุด คงเหลือ ${fmt(Math.max(0, num(SETTINGS.supply) - tvApp))} ชุด · ทดแทนทุกเครื่องที่ชำรุด ถ้าเครื่องไม่พอเรียงตามวันที่ยื่น`);
   const mergeF = active.filter(hasMergePlan).length;
   if (mergeF) findings.push(`มี ${fmt(mergeF)} โรงเรียนที่แจ้งว่ามีแผนยุบหรือควบรวม ควรพิจารณาประกอบการอนุมัติ`);
   const shortN = active.filter(r => (r.form || {}).teacherFull === 'ไม่ครบชั้น').length;
@@ -2208,7 +2200,7 @@ function buildReport(opt) {
   const mergeN = active.filter(hasMergePlan).length;
   const listRows = (arr, approved) => arr.map(r => ({ r, s: SCHOOL_BY_ID.get(r.sid) || schoolOf(r) }))
     .sort((a, b) => rankCompare(a.r, b.r))
-    .map((x, i) => `<tr><td class="c">${i + 1}</td><td><b>${esc(x.s.name)}</b><br><span class="sm">${esc(x.s.moe || x.s.smis || '')} · อ.${esc(x.s.amphoe || '')} จ.${esc(x.s.province || '')}</span></td><td class="sm">${esc(x.s.aff || '')}<br>${esc(recSize(x.r).replace('ขนาด', ''))} · ${esc(recType(x.r))}</td><td class="c">${esc(String(x.s.years || x.s.year || '—').split(',').join(', '))}</td><td class="r">${fmt(oldTv(x.s))}${oldTv(x.s) ? `<br><span class="sm">55"×${fmt(x.s.tv55)} 49"×${fmt(x.s.tv49)}</span>` : ''}</td><td class="r">${x.r.score || 0}${x.r.approval && x.r.approval.rank ? `<br><span class="sm">อันดับ ${x.r.approval.rank}</span>` : ''}</td><td class="r"><b>${fmt(quotaOf(x.r))}</b></td>${approved ? `<td class="r"><b>${fmt(tvApproved(x.r))}</b></td><td class="sm">${esc((x.r.approval.rooms || []).join(', '))}</td>` : `<td class="sm">${esc(brokenRooms(x.r).map(y => y.name).join(', '))}</td><td class="sm">${esc(STATUS[x.r.status].t)}</td>`}</tr>${hasMergePlan(x.r) ? `<tr class="mp"><td></td><td colspan="8">⚠ ${esc(recPlan(x.r))}${x.r.form.mergeWith ? ' · ' + esc(x.r.form.mergeWith) : ''}${x.r.form.mergeYear ? ' (ปี ' + esc(x.r.form.mergeYear) + ')' : ''}</td></tr>` : ''}`).join('');
+    .map((x, i) => `<tr><td class="c">${i + 1}</td><td><b>${esc(x.s.name)}</b><br><span class="sm">${esc(x.s.moe || x.s.smis || '')} · อ.${esc(x.s.amphoe || '')} จ.${esc(x.s.province || '')}</span></td><td class="sm">${esc(x.s.aff || '')}<br>${esc(recSize(x.r).replace('ขนาด', ''))} · ${esc(recType(x.r))}</td><td class="c">${esc(String(x.s.years || x.s.year || '—').split(',').join(', '))}</td><td class="r">${fmt(oldTv(x.s))}${oldTv(x.s) ? `<br><span class="sm">55"×${fmt(x.s.tv55)} 49"×${fmt(x.s.tv49)}</span>` : ''}</td><td class="r sm">${x.r.submittedAt ? thDate(x.r.submittedAt) : '—'}${x.r.approval && x.r.approval.rank ? `<br>ลำดับ ${x.r.approval.rank}` : ''}</td><td class="r"><b>${fmt(quotaOf(x.r))}</b></td>${approved ? `<td class="r"><b>${fmt(tvApproved(x.r))}</b></td><td class="sm">${esc((x.r.approval.rooms || []).join(', '))}</td>` : `<td class="sm">${esc(brokenRooms(x.r).map(y => y.name).join(', '))}</td><td class="sm">${esc(STATUS[x.r.status].t)}</td>`}</tr>${hasMergePlan(x.r) ? `<tr class="mp"><td></td><td colspan="8">⚠ ${esc(recPlan(x.r))}${x.r.form.mergeWith ? ' · ' + esc(x.r.form.mergeWith) : ''}${x.r.form.mergeYear ? ' (ปี ' + esc(x.r.form.mergeYear) + ')' : ''}</td></tr>` : ''}`).join('');
 
   const html = `<!DOCTYPE html><html lang="th"><head><meta charset="UTF-8"><title>รายงานจัดสรร TV 55 นิ้ว ปีงบ ${esc(SETTINGS.fy)} - ${esc(scopeText)}</title>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -2310,10 +2302,10 @@ tr.tot td { background: #FFF6DC !important; font-weight: 700; border-top: 1.5px 
   <p class="note">หมายเหตุ: โควตาของแต่ละโรงเรียนเท่ากับจำนวน TV ที่โรงเรียนแจ้งว่าชำรุดพร้อมรูปถ่ายรายชั้น เจ้าหน้าที่พิจารณาอนุมัติรายเครื่องจากรูปถ่าย${price ? ` · คำนวณงบประมาณที่ ${fmt(price)} บาทต่อชุด` : ''}</p>
 
   ${opt.withApproved ? `<div class="pb"></div><h2>รายชื่อโรงเรียนที่อนุมัติแล้ว ${fmt(appr.length)} แห่ง รวม ${fmt(tvApp)} ชุด</h2>
-  <table class="list"><thead><tr><th class="c">ที่</th><th>โรงเรียน / รหัส</th><th>สังกัด · ขนาด · ประเภท</th><th class="c">เคยได้รับปี</th><th class="r">TV เดิม (เครื่อง)</th><th class="r">คะแนน DLTV</th><th class="r">ชำรุด / ขอเพิ่ม</th><th class="r">อนุมัติ (ชุด)</th><th>ชั้นที่ได้รับ</th></tr></thead>
+  <table class="list"><thead><tr><th class="c">ที่</th><th>โรงเรียน / รหัส</th><th>สังกัด · ขนาด · ประเภท</th><th class="c">เคยได้รับปี</th><th class="r">TV เดิม (เครื่อง)</th><th class="r">วันที่ยื่น</th><th class="r">ชำรุด / ขอเพิ่ม</th><th class="r">อนุมัติ (ชุด)</th><th>ชั้นที่ได้รับ</th></tr></thead>
   <tbody>${listRows(appr, true) || '<tr><td colspan="9" class="c">ยังไม่มีโรงเรียนที่อนุมัติ</td></tr>'}${appr.length ? `<tr class="tot"><td colspan="4">รวม</td><td class="r">${fmt(appr.reduce((a, r) => a + oldTv(SCHOOL_BY_ID.get(r.sid) || {}), 0))}</td><td></td><td class="r">${fmt(appr.reduce((a, r) => a + quotaOf(r), 0))}</td><td class="r">${fmt(tvApp)}</td><td></td></tr>` : ''}</tbody></table>` : ''}
   ${opt.withPending ? `<div class="pb"></div><h2>รายชื่อโรงเรียนที่รอพิจารณา ${fmt(pend.length)} แห่ง รวม ${fmt(tvPend)} เครื่อง</h2>
-  <table class="list"><thead><tr><th class="c">ที่</th><th>โรงเรียน / รหัส</th><th>สังกัด · ขนาด · ประเภท</th><th class="c">เคยได้รับปี</th><th class="r">TV เดิม (เครื่อง)</th><th class="r">คะแนน DLTV</th><th class="r">ชำรุด / ขอเพิ่ม</th><th>ชั้นที่ชำรุด</th><th>สถานะ</th></tr></thead>
+  <table class="list"><thead><tr><th class="c">ที่</th><th>โรงเรียน / รหัส</th><th>สังกัด · ขนาด · ประเภท</th><th class="c">เคยได้รับปี</th><th class="r">TV เดิม (เครื่อง)</th><th class="r">วันที่ยื่น</th><th class="r">ชำรุด / ขอเพิ่ม</th><th>ชั้นที่ชำรุด</th><th>สถานะ</th></tr></thead>
   <tbody>${listRows(pend, false) || '<tr><td colspan="9" class="c">ไม่มีโรงเรียนที่รอพิจารณา</td></tr>'}</tbody></table>` : ''}
 
   <div class="sign"><div>ผู้จัดทำรายงาน<br>(......................................................)<br>ตำแหน่ง ..............................................</div><div>ผู้รับรอง / ผู้บริหาร<br>(......................................................)<br>ตำแหน่ง ..............................................</div></div>
@@ -2367,7 +2359,7 @@ async function clearDemo() { if (!await confirmPop('ล้างข้อมู�
 
 /* ═════════ START ═════════ */
 (async function start() {
-  buildFormStatic(); renderRooms();
+  buildFormStatic(); renderRooms(); setFormLock(true);
   await loadPublic();
   $('landMode').textContent = ONLINE ? 'เชื่อมต่อ Google Sheets' : 'โหมดทดลอง · ข้อมูลเก็บในเบราว์เซอร์นี้';
   const saved = sessionStorage.getItem(SS_ADMIN), qs = new URLSearchParams(location.search);

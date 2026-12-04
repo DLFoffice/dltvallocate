@@ -822,10 +822,11 @@ th.sort:hover, th.sort.on { color: var(--primary-2); }
         </section>
       </div>
 
-      <div class="grid g3">
+      <div class="grid g2">
         <section class="card"><div class="card-t"><span class="tile t-teal"><svg class="i"><use href="#i-school"/></svg></span><div><h2>ขนาดโรงเรียน</h2><p>โรงเรียนที่ยื่นคำขอ · คลิกเพื่อกรอง</p></div></div><div id="sizeBars" style="display:flex;flex-direction:column;gap:12px"></div></section>
         <section class="card"><div class="card-t"><span class="tile t-violet"><svg class="i"><use href="#i-grid"/></svg></span><div><h2>ประเภทโรงเรียน</h2><p>โรงเรียนที่ยื่นคำขอ · คลิกเพื่อกรอง</p></div></div><div id="typeBars" style="display:flex;flex-direction:column;gap:12px"></div></section>
         <section class="card"><div class="card-t"><span class="tile t-amber"><svg class="i"><use href="#i-alert"/></svg></span><div><h2>แผนยุบ / ควบรวมโรงเรียน</h2><p>ใช้ประกอบการพิจารณา · คลิกเพื่อกรอง</p></div></div><div id="planBars" style="display:flex;flex-direction:column;gap:12px"></div></section>
+        <section class="card"><div class="card-t"><span class="tile t-green"><svg class="i"><use href="#i-map"/></svg></span><div><h2>พื้นที่พิเศษ</h2><p>โรงเรียนที่ยื่นคำขอ · คลิกเพื่อกรอง</p></div></div><div id="specialBars" style="display:flex;flex-direction:column;gap:12px"></div></section>
       </div>
 
       <section class="card">
@@ -881,6 +882,7 @@ th.sort:hover, th.sort.on { color: var(--primary-2); }
           <span class="search"><svg class="i"><use href="#i-search"/></svg><input class="inp" type="search" id="apprQ" aria-label="ค้นหาโรงเรียนที่อนุมัติ" placeholder="ชื่อ / รหัส / จังหวัด" style="width:240px" oninput="UI.apprLimit=20; renderApprList()"></span>
           <select class="inp" id="apprSort" aria-label="เรียงลำดับ" style="width:200px" onchange="renderApprList()"><option value="date">อนุมัติล่าสุดก่อน</option><option value="rank">ตามลำดับคิว (ยื่นก่อน)</option><option value="prov">ตามจังหวัด</option><option value="tv">อนุมัติมากที่สุด</option></select>
           <button class="btn ghost sm" type="button" onclick="exportApprCsv()">ส่งออก CSV</button>
+          <button class="btn ghost sm" type="button" onclick="exportReqPdfList(apprRecs().rows, 'อนุมัติแล้ว')">ส่งออก PDF (รายโรงเรียน)</button>
         </div>
         <div class="tbl-box"><table class="compact"><thead><tr><th class="r">#</th><th>โรงเรียน</th><th>เคยได้รับ TV</th><th>สภาพ TV ที่แจ้ง</th><th class="r">อนุมัติ</th><th>ชั้นที่อนุมัติ</th><th>ลำดับคิว</th><th>วันที่อนุมัติ</th></tr></thead><tbody id="apprRows"></tbody><tfoot id="apprFoot"></tfoot></table></div>
       </section>
@@ -894,6 +896,7 @@ th.sort:hover, th.sort.on { color: var(--primary-2); }
             <div class="toolbar">
               <span class="search"><svg class="i"><use href="#i-search"/></svg><input class="inp" type="search" id="apSearch" aria-label="ค้นหา" placeholder="ชื่อ / รหัส / จังหวัด" style="width:220px" oninput="UI.apLimit=50; renderApprove()"></span>
               <select class="inp" id="apRegion" aria-label="ภูมิภาค" style="width:180px" onchange="renderApprove()"></select>
+              <button class="btn ghost sm" type="button" onclick="exportReqPdfList(UI.apRows, (AP_F.find(f => f[0] === UI.apFilter) || [])[1])" title="เอกสารประกอบคำขอทุกโรงเรียนในรายการนี้ (โรงเรียนละหน้า พร้อมรูป)">PDF ทั้งรายการ</button>
             </div>
           </div>
           <div class="tbl-box">
@@ -1319,12 +1322,14 @@ function regType(s) { return /ขยายโอกาส/.test(s.size || '') ? 
 function recSize(r) { return (r.form && r.form.schoolSize) || regSize(SCHOOL_BY_ID.get(r.sid) || {}) || 'ไม่ระบุ'; }
 function recType(r) { return (r.form && r.form.schoolType) || regType(SCHOOL_BY_ID.get(r.sid) || {}); }
 function recPlan(r) { return (r.form && r.form.mergePlan) || 'ไม่ระบุ'; }
+const SPECIALS = ['ไม่ใช่', 'พื้นที่สูง / ห่างไกล', 'เกาะ', 'ชายแดน'];
+function recSpecial(r) { return (r.form && r.form.special) || 'ไม่ระบุ'; }
 function hasMergePlan(r) { const p = recPlan(r); return p !== 'ไม่มีแผน' && p !== 'ไม่ระบุ'; }
 /* โควตาของโรงเรียน = TV ชำรุดที่แจ้ง (กันกรณีคำขอเวอร์ชันเก่าที่ไม่มีข้อมูลรายชั้น) */
 function quotaOf(r) { return Math.max(tvBroken(r), r.status === 'approved' ? tvApproved(r) : 0); }
 
 /* ─── ตัวกรอง Dashboard ─── */
-const DF_LABEL = { region: 'ภาค', prov: 'จังหวัด', agency: 'ต้นสังกัด', aff: 'สังกัด', size: 'ขนาด', type: 'ประเภท', year: 'เคยได้รับ', plan: 'แผนยุบ/ควบรวม' };
+const DF_LABEL = { region: 'ภาค', prov: 'จังหวัด', agency: 'ต้นสังกัด', aff: 'สังกัด', size: 'ขนาด', type: 'ประเภท', year: 'เคยได้รับ', plan: 'แผนยุบ/ควบรวม', special: 'พื้นที่พิเศษ' };
 UI.df = {}; UI.affSort = { k: 'tv', d: -1 }; UI.affLimit = 12;
 function setDF(k, v) {
   if (v === '' || v == null) delete UI.df[k]; else UI.df[k] = v;
@@ -1345,7 +1350,7 @@ function recMatch(r, skip) {
   return (!f.region || skip === 'region' || s.region === f.region) && (!f.prov || skip === 'prov' || s.province === f.prov)
     && (!f.agency || skip === 'agency' || agencyOf(s.aff) === f.agency) && (!f.aff || skip === 'aff' || s.aff === f.aff)
     && (f.year == null || skip === 'year' || (s.year || '') === f.year) && (!f.size || skip === 'size' || recSize(r) === f.size)
-    && (!f.type || skip === 'type' || recType(r) === f.type) && (!f.plan || skip === 'plan' || recPlan(r) === f.plan);
+    && (!f.type || skip === 'type' || recType(r) === f.type) && (!f.plan || skip === 'plan' || recPlan(r) === f.plan) && (!f.special || skip === 'special' || recSpecial(r) === f.special);
 }
 function dfLabel() {
   const parts = Object.entries(UI.df).map(([k, v]) => k === 'year' ? (v ? 'เคยได้รับปี ' + v : 'ไม่ระบุปีที่เคยได้รับ') : k === 'prov' ? 'จ.' + v : v);
@@ -1375,7 +1380,7 @@ function fillFilters() {
 /* ═════════ DASHBOARD ═════════ */
 function renderDash() {
   const f = UI.df;
-  const schools = SCHOOLS.filter(s => isEligible(s) && schoolMatch(s)), total = f.plan ? null : schools.length;
+  const schools = SCHOOLS.filter(s => isEligible(s) && schoolMatch(s)), total = (f.plan || f.special) ? null : schools.length;
   const recs = curRecs().filter(r => recMatch(r));
   const by = (st) => recs.filter(r => st.includes(r.status));
   const active = recs.filter(r => r.status !== 'rejected'), appr = by(['approved']), pending = by(['submitted', 'returned', 'reviewed']);
@@ -1431,6 +1436,7 @@ function renderDash() {
   catBars('sizeBars', 'size', SIZES, recSize, ['#7FB2FF', '#2557D6', '#1C46B5', '#0B1F45']);
   catBars('typeBars', 'type', TYPES, recType, ['#7C5CFC', '#0EA5A8', '#F08C1A']);
   catBars('planBars', 'plan', PLANS, recPlan, ['#12A06A', '#F08C1A', '#E5484D', '#F5B301']);
+  catBars('specialBars', 'special', SPECIALS, recSpecial, ['#94A3B8', '#12A06A', '#0EA5A8', '#F08C1A']);
   const dl = active.filter(r => usesDltv(r.form || {}));
   const md = Object.keys(DLTV_MODES).map((m, i) => { const rr = dl.filter(r => (r.form || {}).dltvUse === m); return { m, n: rr.length, tv: rr.reduce((a, r) => a + quotaOf(r), 0), c: ['#2557D6', '#F08C1A', '#0EA5A8', '#94A3B8'][i] }; });
   const mdm = Math.max(1, ...md.map(x => x.n));
@@ -1792,7 +1798,7 @@ async function submitRequest() {
   window.scrollTo({ top: 0, behavior: 'smooth' });
   /* เอกสารหลักฐาน PDF แล้วกลับหน้าตรวจสอบโครงการ (เหมือนระบบ dltvform70) */
   const pay = receiptPayload(rec); let got = null;
-  if (RECEIPT_API_URL) { busy(true, 'กำลังสร้างเอกสารหลักฐาน (PDF)…'); try { got = await receiptApi(pay); dlPdf(got.pdf, got.pdfName); } catch (e) { got = null; } busy(false); }
+  if (RECEIPT_API_URL) { busy(true, 'กำลังสร้างเอกสารหลักฐาน (PDF)…'); try { got = await receiptApi(Object.assign({}, pay, { photos: undefined })); dlPdf(got.pdf, got.pdfName); } catch (e) { got = null; } busy(false); }
   window.__rcpt = { pay, got };
   await popup({ type: 'success', title: 'ส่งคำขอเรียบร้อยแล้ว', msg: `<b>${esc(s.name)}</b><div class="hl"><b>${nb.length} ชุด</b>${PRODUCT}</div><br>เจ้าหน้าที่จะตรวจสอบรูปและแจ้งผลผ่านผู้ประสานงาน<br>ติดตามได้ที่เมนู “ติดตามสถานะ”
     <div class="rcpt-note">${got ? '<b>ดาวน์โหลดเอกสารหลักฐาน (PDF) แล้ว</b> เก็บไว้เป็นหลักฐานการยื่นคำขอ' : 'กดปุ่มด้านล่างเพื่อ<b>บันทึกเอกสารหลักฐานเป็น PDF</b> เก็บไว้'}<br><button class="btn ghost sm" type="button" onclick="rcptAgain()">${got ? 'ดาวน์โหลด PDF อีกครั้ง' : 'พิมพ์ / บันทึกเป็น PDF'}</button></div>`,
@@ -1816,7 +1822,10 @@ function receiptPayload(rec) {
       { t: 'การใช้ DLTV และครู', b: [{ kv: [['ใช้ DLTV อยู่หรือไม่', f.dltvUsing], ['รูปแบบการใช้หลัก', f.dltvUse], ['ใช้กี่วันต่อสัปดาห์', f.dltvDays || ''], ['ชั่วโมงต่อสัปดาห์ต่อห้อง', f.hoursPlan || ''], ['ชั้นที่ใช้ DLTV', J(f.dltvGrades)], ['วิชาที่ใช้ DLTV', J(f.subjects)],
         ['ครูครบชั้นหรือไม่', f.teacherFull], ['ชั้นที่ไม่มีครูประจำชั้น', f.teacherShort || ''], ['ชั้นที่สอนควบ', f.combined], ['อธิบายเพิ่มเติม', f.useNote]] }] }
     ],
-    coord: { name: f.coordName, pos: f.coordPos, tel: f.coordPhone }, director: { name: f.directorName, pos: f.directorPos, tel: f.directorPhone }
+    coord: { name: f.coordName, pos: f.coordPos, tel: f.coordPhone }, director: { name: f.directorName, pos: f.directorPos, tel: f.directorPhone },
+    sent: rec.submittedAt ? thDate(rec.submittedAt) : '', status: (STATUS[rec.status] || {}).t || '', approved: rec.status === 'approved' ? tvApproved(rec) : null,
+    photos: br.filter(r => r.photo || r.photoTag).map(r => ({ room: r.name, symptom: [r.symptom, r.detail].filter(Boolean).join(' · '), photo: r.photo || '', tag: r.photoTag || '' })),
+    stats: { rooms: rooms.length, ok: rooms.filter(r => r.state === 'ใช้งานได้').length, broken: br.length, none: rooms.filter(r => r.state === 'ไม่มี TV').length, oldTv: oldTv(s), students: br.reduce((a, r) => a + num(r.students), 0) }
   };
 }
 async function receiptApi(pay) {
@@ -1832,29 +1841,84 @@ function dlPdf(b64, name) {
   document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
 }
 function rcptAgain() { const r = window.__rcpt; if (!r) return; if (r.got) dlPdf(r.got.pdf, r.got.pdfName); else printReceipt(r.pay); }
-/* สำรอง: เอกสารพิมพ์จากเบราว์เซอร์ (เลือก "บันทึกเป็น PDF") */
-function printReceipt(p) {
-  const kv = b => `<table class="kv">${b.kv.filter(r => r[1] !== '' && r[1] != null).map(r => `<tr><th>${esc(r[0])}</th><td>${esc(r[1])}</td></tr>`).join('')}</table>`;
-  const tb = b => b.rows.length ? `<table class="t"><tr>${b.table.map(h => `<th>${esc(h)}</th>`).join('')}</tr>${b.rows.map(r => `<tr>${r.map(c => `<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</table>` : '<p class="m">– ไม่มีข้อมูล –</p>';
+/* ส่งออกเอกสารประกอบคำขอ (PDF) รายโรงเรียน / หลายโรงเรียน สำหรับเจ้าหน้าที่ */
+function exportReqPdf(id) { const r = RECORDS.find(x => x.id === id); if (r) printReceipts([receiptPayload(r)], { photos: true }); }
+async function exportReqPdfList(recs, label) {
+  if (!recs || !recs.length) { toast('ไม่มีคำขอให้ส่งออก', true); return; }
+  if (recs.length > 150 && !await confirmPop(`ส่งออก ${fmt(recs.length)} โรงเรียน?`, `เอกสารจะยาวหลายร้อยหน้าและต้องโหลดรูปจำนวนมาก อาจใช้เวลาหลายนาที<br>แนะนำให้กรองทีละจังหวัด/ภาค`, 'ส่งออกต่อ')) return;
+  const withPhotos = recs.length <= 300;
+  busy(true, `กำลังเตรียมเอกสาร ${fmt(recs.length)} โรงเรียน…`);
+  setTimeout(() => { try { printReceipts([...recs].sort(rankCompare).map(receiptPayload), { photos: withPhotos, title: `เอกสารประกอบคำขอTVทดแทน_${label || ''}_${recs.length}โรงเรียน` }); } finally { busy(false); }
+    if (!withPhotos) toast('มากกว่า 300 โรงเรียน จึงไม่แนบรูปเพื่อให้ไฟล์ไม่ใหญ่เกินไป'); }, 50);
+}
+/* สำรอง: เอกสารหลักฐานจากเบราว์เซอร์ (หน้าต่างพิมพ์ → "บันทึกเป็น PDF") จัดรูปแบบเดียวกับเอกสารจากระบบ */
+function printReceipt(p) { printReceipts([p]); }
+/* พิมพ์หลายโรงเรียนในไฟล์เดียว (โรงเรียนละหน้าใหม่) opt.photos = แนบรูป TV ชำรุด · opt.title = ชื่อไฟล์ */
+function printReceipts(list, opt) {
+  opt = opt || {};
   const now = new Date(), d = now.toLocaleDateString('th-TH', { dateStyle: 'long' }), t = now.toLocaleString('th-TH', { dateStyle: 'medium', timeStyle: 'short' });
-  const sg = (o, role) => `<div><p>ลงชื่อ ..................................................</p><p><b>( ${esc(o.name || '..................................................')} )</b></p><p>ตำแหน่ง ${esc(o.pos || '................................')}</p><p>${role}${o.tel ? ' โทร ' + esc(o.tel) : ''}</p><p>วันที่ ${d}</p></div>`;
-  const html = `<!DOCTYPE html><html lang="th"><head><meta charset="utf-8"><title>หลักฐานคำขอTVทดแทน_${esc(p.code)}</title><link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;700&display=swap" rel="stylesheet"><style>
-@page{size:A4;margin:14mm 16mm}*{box-sizing:border-box}html{-webkit-print-color-adjust:exact;print-color-adjust:exact}body{font-family:Sarabun,'Noto Sans Thai',sans-serif;font-size:13pt;color:#111;margin:0}
-.hd{text-align:center;border-bottom:2.5pt solid #1F3C88;padding-bottom:6px;margin-bottom:10px}.hd h1{font-size:17pt;color:#1F3C88;margin:0;line-height:1.3}.hd p{margin:2px 0;color:#444}
-.box{border:1px solid #C9CED8;background:#F3F5FA;padding:8px 12px;display:flex;justify-content:space-between;gap:10px}.box b{color:#1F3C88;font-size:15pt}
-h2{font-size:15pt;color:#1F3C88;margin:14px 0 4px;break-after:avoid}h3{font-size:13pt;margin:8px 0 3px}table{width:100%;border-collapse:collapse;margin:2px 0 6px}tr{break-inside:avoid}
-td,th{border:1px solid #C9CED8;padding:3px 7px;text-align:left;vertical-align:top}.kv th{width:36%;background:#F3F5FA}.t th{background:#E4EAF6;color:#1F3C88;text-align:center}.m{color:#777}
-.cert{text-indent:28px;text-align:justify;margin:4px 0 8px}.sign{display:grid;grid-template-columns:1fr 1fr;text-align:center;break-inside:avoid;margin-top:14px}.sign p{margin:3px 0}
-.ft{margin-top:16px;border-top:1px solid #ccc;padding-top:4px;font-size:10pt;color:#777;text-align:center}</style></head><body>
-<div class="hd"><h1>หลักฐานการยื่นคำขอโครงการจัดหา TV ทดแทน</h1><p>${esc(p.subtitle)}</p><p>มูลนิธิการศึกษาทางไกลผ่านดาวเทียม ในพระบรมราชูปถัมภ์</p></div>
-<div class="box"><div><b>${esc(/^โรงเรียน/.test(p.school) ? p.school : 'โรงเรียน' + p.school)}</b><br>รหัส ${esc(p.code)} · ${esc(p.place)}</div><div>ยื่นคำขอเมื่อ ${t}<br>เลขอ้างอิง ${esc(p.ref)}</div></div>
-${p.sections.map((x, i) => `<h2>${i + 1}. ${esc(x.t)}</h2>` + x.b.map(b => b.kv ? kv(b) : b.h ? `<h3>${esc(b.h)}</h3>` : tb(b)).join('')).join('')}
-<h2>การรับรองข้อมูล</h2><p class="cert">ข้าพเจ้าขอรับรองว่าข้อมูลและรูปถ่ายในคำขอนี้ตรงกับความเป็นจริง และยินยอมให้มูลนิธิการศึกษาทางไกลผ่านดาวเทียม ในพระบรมราชูปถัมภ์ ตรวจสอบข้อมูลและสถานที่ได้</p>
-<div class="sign">${sg(p.coord || {}, 'ผู้ประสานงาน')}${sg(p.director || {}, 'ผู้อำนวยการสถานศึกษา')}</div>
-<div class="ft">เอกสารนี้สร้างจากข้อมูลคำขอที่โรงเรียนส่งเข้าระบบ เมื่อ ${t} · เลขอ้างอิง ${esc(p.ref)}</div></body></html>`;
+  const docBody = p => {
+  const st = p.stats || {}, sentTxt = p.sent || t;
+  const name = /^โรงเรียน/.test(p.school || '') ? p.school : 'โรงเรียน' + (p.school || '');
+  const ok = v => v === 'ใช่' ? '<span class="yn y">✓ ใช่</span>' : v === 'ไม่ใช่' ? '<span class="yn n">✗ ไม่ใช่</span>' : esc(v);
+  /* ตารางหัวข้อ–ค่า: ข้อความสั้นจัด 2 คู่ต่อแถว ข้อความยาวเต็มแถว */
+  const kv = rows => { rows = rows.filter(r => r[1] !== '' && r[1] != null).map(r => [r[0], String(r[1])]); const out = [];
+    /* ข้อความสั้นจับคู่ 2 รายการต่อแถว (ไม่มีช่องว่าง) · ค่ายาวเต็มแถว · คำถามยาวใช้ครึ่งแถวสำหรับคำถาม */
+    const shortR = rows.filter(r => r[1].length <= 24 && r[0].length <= 20), longR = rows.filter(r => !(r[1].length <= 24 && r[0].length <= 20));
+    for (let i = 0; i < shortR.length; i += 2) { const a = shortR[i], b = shortR[i + 1];
+      out.push(b ? `<tr><th>${esc(a[0])}</th><td>${ok(a[1])}</td><th>${esc(b[0])}</th><td>${ok(b[1])}</td></tr>` : `<tr><th>${esc(a[0])}</th><td colspan="3">${ok(a[1])}</td></tr>`); }
+    longR.forEach(r => out.push(r[0].length > 20 ? `<tr><th colspan="2">${esc(r[0])}</th><td colspan="2">${ok(r[1])}</td></tr>` : `<tr><th>${esc(r[0])}</th><td colspan="3">${ok(r[1])}</td></tr>`));
+    return `<table class="kv"><colgroup><col style="width:21%"><col style="width:29%"><col style="width:21%"><col style="width:29%"></colgroup>${out.join('')}</table>`; };
+  const tb = b => b.rows.length ? `<table class="t"><thead><tr>${b.table.map(h => `<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${b.rows.map(r => { const bad = r[2] === 'ชำรุด';
+    return `<tr class="${bad ? 'bad' : ''}"><td class="c"><b>${esc(r[0])}</b></td><td class="c">${esc(r[1])}</td><td class="c"><span class="pill ${bad ? 'r' : r[2] === 'ใช้งานได้' ? 'g' : 'x'}">${esc(r[2])}</span></td><td>${esc(r[3])}</td><td class="c">${r[4] === 'แนบแล้ว' ? '<span class="pill g">แนบแล้ว</span>' : r[4] ? '<span class="pill r">' + esc(r[4]) + '</span>' : ''}</td></tr>`; }).join('')}</tbody></table>` : '<p class="m">– ไม่มีข้อมูล –</p>';
+  const sg = (o, role) => `<div class="sg"><div class="ln">ลงชื่อ</div><div class="nm">( ${esc(o.name || '.......................................................')} )</div><div>ตำแหน่ง ${esc(o.pos || '....................................')}</div><div class="rl">${role}${o.tel ? ' · โทร ' + esc(o.tel) : ''}</div><div>วันที่ ${d}</div></div>`;
+  const body = `<header class="hd"><img src="${LOGO_DLF}" alt="" onerror="this.style.visibility='hidden'"><div class="tt"><h1>หลักฐานการยื่นคำขอโครงการจัดหา TV ทดแทน</h1><p class="s1">${esc(p.subtitle)}</p><p class="s2">มูลนิธิการศึกษาทางไกลผ่านดาวเทียม ในพระบรมราชูปถัมภ์</p></div><img src="${LOGO_DLTV}" alt="" onerror="this.style.visibility='hidden'"></header>
+  <div class="rule"><i></i><b></b></div>
+  <section class="box"><div class="who"><h2>${esc(name)}</h2><p>รหัสกระทรวง ${esc(p.code)} · ${esc(p.place)}</p><p class="ref">ยื่นคำขอเมื่อ <b>${esc(sentTxt)}</b> · เลขอ้างอิง <b>${esc(p.ref)}</b>${opt.photos && p.status ? ` · สถานะ <b>${esc(p.status)}</b>${p.approved != null ? ` (อนุมัติ ${p.approved} ชุด)` : ''}` : ''}</p></div>
+    <div class="stats"><div class="hi"><span>ขอทดแทน</span><b>${st.broken ?? '–'}</b><small>ชุด</small></div><div><span>ห้องที่แจ้ง</span><b>${st.rooms ?? '–'}</b><small>ห้อง</small></div><div><span>TV เดิม</span><b>${st.oldTv ?? '–'}</b><small>เครื่อง</small></div></div></section>
+  ${p.sections.map((x, i) => `<section class="sec"><h3><span>${i + 1}</span>${esc(x.t)}</h3>${x.b.map(b => b.kv ? kv(b.kv) : b.h ? `<h4>${esc(b.h)}</h4>` : tb(b)).join('')}</section>`).join('')}
+  <section class="sec cert"><h3><span>${p.sections.length + 1}</span>การรับรองข้อมูล</h3><p class="ct">ข้าพเจ้าขอรับรองว่าข้อมูลและรูปถ่ายในคำขอนี้ตรงกับความเป็นจริง และยินยอมให้มูลนิธิการศึกษาทางไกลผ่านดาวเทียม ในพระบรมราชูปถัมภ์ ตรวจสอบข้อมูลและสถานที่ได้</p>
+  <div class="sign">${sg(p.coord || {}, 'ผู้ประสานงาน')}${sg(p.director || {}, 'ผู้อำนวยการสถานศึกษา')}</div></section>
+  ${opt.photos && (p.photos || []).length ? `<section class="sec ph"><h3><span>${p.sections.length + 2}</span>รูปถ่าย TV ที่ชำรุด</h3><div class="pg3">${p.photos.map(x => `<figure>${x.photo ? `<img src="${esc(x.photo)}" alt="">` : '<div class="noimg">ไม่มีรูป</div>'}${x.tag ? `<img class="tag" src="${esc(x.tag)}" alt="">` : ''}<figcaption><b>${esc(x.room)}</b> ${esc(x.symptom)}</figcaption></figure>`).join('')}</div></section>` : ''}`;
+  return `<div class="doc">${body}</div>`;
+  };
+  const bodies = list.map(docBody).join('');
+  const multi = list.length > 1, p = list[0] || {};
+  const html = `<!DOCTYPE html><html lang="th"><head><meta charset="utf-8"><title>${esc(opt.title || (multi ? 'เอกสารประกอบคำขอTVทดแทน_' + list.length + 'โรงเรียน' : 'หลักฐานคำขอTVทดแทน_' + p.code))}</title>
+<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700&display=swap" rel="stylesheet"><style>
+@page{size:A4;margin:0}*{box-sizing:border-box;margin:0;padding:0}html{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+body{font-family:Sarabun,'Noto Sans Thai',Tahoma,sans-serif;font-size:12pt;line-height:1.45;color:#1b2433;background:#fff}
+.pg{width:100%;border-collapse:collapse}.pg>thead td{height:12mm}.pg>tfoot td{height:14mm;vertical-align:bottom;padding:0 16mm 6mm}.pg>tbody>tr>td{padding:0 16mm}
+.ft{border-top:.6pt solid #c9ced8;padding-top:3pt;font-size:8.5pt;color:#7a8396;display:flex;justify-content:space-between}
+.hd{display:grid;grid-template-columns:22mm 1fr 22mm;align-items:center;gap:3mm}.hd img{width:22mm;height:19mm;object-fit:contain}
+.tt{text-align:center}.tt h1{font-size:16pt;line-height:1.3;color:#1F3C88;font-weight:700;white-space:nowrap}.tt .s1{font-size:11.5pt;color:#334}.tt .s2{font-size:10.5pt;color:#667}
+.rule{margin:3mm 0 4mm}.rule i{display:block;height:2.4pt;background:#1F3C88}.rule b{display:block;height:1.2pt;width:30%;margin:1.2pt auto 0;background:#F2B705}
+.box{display:grid;grid-template-columns:1fr auto;gap:5mm;align-items:center;border:1pt solid #c9d3ea;background:#F3F6FC;border-radius:3mm;padding:3.5mm 4.5mm;break-inside:avoid}
+.who h2{font-size:15pt;color:#1F3C88;line-height:1.25}.who p{font-size:11pt;color:#3a4458}.who .ref{margin-top:1.5mm;font-size:10pt;color:#56607a}.who .ref b{color:#1b2433}
+.stats{display:flex;gap:2mm}.stats div{min-width:19mm;background:#fff;border:.8pt solid #d6deef;border-radius:2.5mm;text-align:center;padding:1.5mm 2mm}
+.stats span{display:block;font-size:8.5pt;color:#667}.stats b{display:block;font-size:17pt;line-height:1.1;color:#1F3C88}.stats small{font-size:8.5pt;color:#667}
+.stats .hi{background:#1F3C88;border-color:#1F3C88}.stats .hi span,.stats .hi small{color:#dfe6f7}.stats .hi b{color:#fff}
+.sec{margin-top:5mm}.sec h3{display:flex;align-items:center;gap:2.5mm;font-size:13.5pt;color:#1F3C88;padding-bottom:1.2mm;margin-bottom:2mm;border-bottom:.8pt solid #d6deef;break-after:avoid}
+.sec h3 span{display:inline-grid;place-items:center;width:6.5mm;height:6.5mm;border-radius:50%;background:#1F3C88;color:#fff;font-size:10.5pt}
+.sec h4{font-size:11.5pt;margin:3mm 0 1.5mm;color:#334;break-after:avoid}
+table{width:100%;border-collapse:collapse}tr{break-inside:avoid}
+.kv th,.kv td{border:.6pt solid #d3d9e5;padding:1.3mm 2.5mm;text-align:left;vertical-align:top;font-size:11pt}.kv th{background:#F3F6FC;color:#3a4458;font-weight:600}.kv .e{background:#fff}
+.t th{background:#1F3C88;color:#fff;font-weight:600;font-size:10.5pt;padding:1.6mm 2mm;border:.6pt solid #1F3C88}.t td{border:.6pt solid #d3d9e5;padding:1.3mm 2mm;font-size:11pt}
+.t tbody tr:nth-child(even) td{background:#FAFBFD}.t tr.bad td{background:#FFF4F3}.c{text-align:center}
+.pill{display:inline-block;padding:0 2.2mm;border-radius:6mm;font-size:9.5pt;font-weight:600;line-height:1.7}.pill.g{background:#E3F5EC;color:#14794d}.pill.r{background:#FDE5E3;color:#B42318}.pill.x{background:#EEF1F6;color:#556}
+.yn{font-weight:600}.yn.y{color:#14794d}.yn.n{color:#B42318}.m{color:#888;font-size:10.5pt}
+.cert{break-inside:avoid}.ct{text-indent:10mm;text-align:left;font-size:11.5pt}
+.sign{display:grid;grid-template-columns:1fr 1fr;gap:10mm;margin-top:6mm}.sg{text-align:center;font-size:11.5pt;line-height:1.8}
+.doc+.doc{break-before:page}.ph h3{break-after:avoid}.pg3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:3mm}.pg3 figure{break-inside:avoid;border:.6pt solid #d3d9e5;border-radius:2mm;padding:1.5mm;position:relative}
+.pg3 img{width:100%;height:42mm;object-fit:cover;border-radius:1.2mm;display:block}.pg3 img.tag{position:absolute;right:2.5mm;top:2.5mm;width:16mm;height:12mm;border:1pt solid #fff}.pg3 figcaption{font-size:9.5pt;margin-top:1mm;line-height:1.3}
+.noimg{height:42mm;display:grid;place-items:center;background:#f3f4f7;color:#99a;font-size:10pt}
+.sg .ln{margin-top:6mm;border-bottom:.8pt dotted #667;width:70%;margin-left:auto;margin-right:auto;text-align:left;padding-left:1mm;line-height:1.2;color:#556}.sg .nm{font-weight:700;margin-top:1mm}.sg .rl{color:#1F3C88;font-weight:600}
+</style></head><body><table class="pg"><thead><tr><td></td></tr></thead><tfoot><tr><td><div class="ft"><span>${multi ? `เอกสารประกอบคำขอโครงการจัดหา TV ทดแทน · ${list.length} โรงเรียน · พิมพ์เมื่อ ${t}` : `เอกสารนี้สร้างจากข้อมูลคำขอที่โรงเรียนส่งเข้าระบบ · พิมพ์เมื่อ ${t}`}</span><span>${multi ? 'มูลนิธิการศึกษาทางไกลผ่านดาวเทียมฯ' : 'เลขอ้างอิง ' + esc(p.ref)}</span></div></td></tr></tfoot><tbody><tr><td>${bodies}</td></tr></tbody></table></body></html>`;
   let fr = document.getElementById('rcptFrame'); if (fr) fr.remove();
   fr = document.createElement('iframe'); fr.id = 'rcptFrame'; fr.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0;visibility:hidden'; document.body.appendChild(fr);
-  fr.onload = () => { const w = fr.contentWindow; const go = () => { w.focus(); w.print(); }; try { Promise.race([w.document.fonts.ready, new Promise(r => setTimeout(r, 2500))]).then(go); } catch (e) { go(); } };
+  fr.onload = () => { const w = fr.contentWindow, doc = w.document, go = () => { w.focus(); w.print(); };
+    const imgs = [...doc.images].map(im => im.complete ? 0 : new Promise(r => { im.onload = im.onerror = r; }));
+    try { Promise.race([Promise.all([doc.fonts.ready, ...imgs]), new Promise(r => setTimeout(r, Math.min(30000, 3500 + imgs.length * 400)))]).then(go); } catch (e) { go(); } };
   fr.srcdoc = html;
 }
 
@@ -2011,7 +2075,7 @@ function renderApprove() {
   $('apSeg').innerHTML = AP_F.map(([k, t, st]) => `<button class="${UI.apFilter === k ? 'on' : ''}" onclick="UI.apFilter='${k}'; UI.apSel.clear(); UI.apLimit=50; renderApprove()">${t}<span>${fmt(st ? recs.filter(r => st.includes(r.status)).length : recs.length)}</span></button>`).join('');
   const flt = AP_F.find(f => f[0] === UI.apFilter) || AP_F[0], q = $('apSearch').value.trim().toLowerCase(), reg = $('apRegion').value;
   const rows = recs.filter(r => !flt[2] || flt[2].includes(r.status)).filter(r => { const s = SCHOOL_BY_ID.get(r.sid) || schoolOf(r); return (!reg || s.region === reg) && (!q || (s.name + ' ' + s.province + ' ' + s.amphoe + ' ' + (s.moe || '') + ' ' + (s.smis || '')).toLowerCase().includes(q)); }).sort(rankCompare);
-  const RK = rankMap();
+  const RK = rankMap(); UI.apRows = rows;
   const canSel = ['submitted', 'reviewed'].includes(UI.apFilter);
   $('apAll').disabled = !canSel; $('apAll').checked = false;
   const shown = rows.slice(0, UI.apLimit);
@@ -2038,7 +2102,7 @@ function renderBulk() {
   if (!sel.length) { bar.className = 'bulkbar idle'; bar.innerHTML = `<span>${['submitted', 'reviewed'].includes(UI.apFilter) ? 'ติ๊กเลือกหลายโรงเรียนเพื่ออนุมัติพร้อมกัน หรือคลิกแถวเพื่อดูรูป TV ชำรุดรายเครื่อง' : 'คลิกแถวเพื่อดูรายละเอียดคำขอ'}</span>`; return; }
   bar.className = 'bulkbar';
   bar.innerHTML = `<span>เลือก <b>${fmt(sel.length)} โรงเรียน · ${fmt(tv)} ชุด</b>${num(SETTINGS.price) ? ` · ประมาณ <b>${fmt(tv * num(SETTINGS.price))}</b> บาท` : ''}</span>
-    <span class="toolbar">${UI.apFilter === 'submitted' ? `<button class="btn ghost sm" onclick="bulkReview()">ตรวจผ่าน</button>` : ''}<button class="btn gold sm" onclick="bulkApprove()">${ic('check')}อนุมัติทุกเครื่องที่ชำรุด</button></span>`;
+    <span class="toolbar">${UI.apFilter === 'submitted' ? `<button class="btn ghost sm" onclick="bulkReview()">ตรวจผ่าน</button>` : ''}<button class="btn ghost sm" onclick="exportReqPdfList(curRecs().filter(r => UI.apSel.has(r.id)), 'ที่เลือก')">PDF ที่เลือก</button><button class="btn gold sm" onclick="bulkApprove()">${ic('check')}อนุมัติทุกเครื่องที่ชำรุด</button></span>`;
 }
 async function bulkReview() {
   const sel = curRecs().filter(r => UI.apSel.has(r.id) && r.status === 'submitted');
@@ -2076,9 +2140,11 @@ function openRequest(id) {
     ${r.approval ? `<div class="dsec"><h3>ผลการอนุมัติ</h3>${kv([['จำนวน', `<b>${tvApproved(r)} ชุด</b>`], ['ชั้นที่อนุมัติ', esc((r.approval.rooms || []).join(', '))], ['วันที่อนุมัติ', thDate(r.approval.at)], ['หมายเหตุ', esc(r.approval.note)]])}</div>` : ''}
     <div class="dsec"><h3>ประวัติ</h3><ul class="history">${(r.history || []).map(h => `<li><time>${thDate(h.at, true)}</time><span>${esc(h.text)}${h.by ? ' <span class="muted">· ' + esc(h.by) + '</span>' : ''}</span></li>`).join('')}</ul></div>`;
   let foot = '';
+  const pdfBtn = `<button class="btn ghost" onclick="exportReqPdf('${id}')">${ic('down')}เอกสารคำขอ PDF</button>`;
   if (editable) foot = `<button class="btn danger" onclick="decide('${id}','rejected')">ไม่อนุมัติ</button><button class="btn ghost" onclick="decide('${id}','returned')">ส่งกลับแก้ไข</button>${r.status === 'submitted' ? `<button class="btn ghost" onclick="decide('${id}','reviewed')">ตรวจผ่าน</button>` : ''}<button class="btn" onclick="decide('${id}','approved')">${ic('check')}อนุมัติ <span id="apCount">${tvBroken(r)}</span> ชุด</button>`;
   else if (r.status === 'approved') foot = `<button class="btn danger" onclick="decide('${id}','reviewed')">ยกเลิกการอนุมัติ</button>`;
   else if (r.status === 'rejected') foot = `<button class="btn ghost" onclick="decide('${id}','reviewed')">นำกลับมาพิจารณาใหม่</button>`;
+  foot = pdfBtn + foot;
   openDrawer(esc(s.name), `${badge(r.status)}<span>${esc(codeOf(s))}</span><span>· ยื่นเมื่อ ${thDate(r.submittedAt)}</span><span>· เป้าหมาย${yearLabel(s)}</span>`, body, foot);
 }
 async function decide(id, to) {
@@ -2140,7 +2206,7 @@ function buildReport(opt) {
   const scopeText = dfLabel();
   const schools = SCHOOLS.filter(s => isEligible(s) && schoolMatch(s));
   const recs = curRecs().filter(r => recMatch(r));
-  const total = UI.df.plan ? recs.filter(r => r.status !== 'rejected').length : schools.length;
+  const total = (UI.df.plan || UI.df.special) ? recs.filter(r => r.status !== 'rejected').length : schools.length;
   const active = recs.filter(r => r.status !== 'rejected');
   const appr = recs.filter(r => r.status === 'approved');
   const pend = recs.filter(r => ['submitted', 'returned', 'reviewed'].includes(r.status));

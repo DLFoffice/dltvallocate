@@ -706,7 +706,7 @@ th.sort:hover, th.sort.on { color: var(--primary-2); }
           <section class="card" id="s4">
             <div class="card-t"><span class="sec-no">4</span><div><h2>การใช้ DLTV ในการเรียนการสอน</h2><p>โครงการนี้สำหรับโรงเรียนที่ใช้ DLTV · ข้อมูลส่วนนี้ใช้จัดลำดับการจัดสรร กรุณาตอบตามจริง</p></div></div>
             <div class="yn"><span class="req">โรงเรียนใช้ DLTV ในการเรียนการสอนอยู่หรือไม่</span><div class="opts"><label class="opt"><input type="radio" name="dltvUsing" value="ใช้อยู่" onchange="toggleDltv()">ใช้อยู่</label><label class="opt"><input type="radio" name="dltvUsing" value="ยังไม่ได้ใช้" onchange="toggleDltv()">ยังไม่ได้ใช้</label></div></div>
-            <div class="note b-red hidden" id="dltvNo"><svg class="i"><use href="#i-alert"/></svg><span><b>โครงการนี้จัดสรรเฉพาะโรงเรียนที่ใช้ DLTV ในการเรียนการสอน</b><br>หากโรงเรียนยังไม่ได้ใช้ จะยังยื่นคำขอรอบนี้ไม่ได้</span></div>
+            <div class="note b-blue hidden" id="dltvNo"><svg class="i"><use href="#i-check"/></svg><span><b>ยื่นคำขอได้ตามปกติ</b><br>การทดแทน TV ไม่มีเกณฑ์การใช้ DLTV ข้อมูลส่วนนี้ใช้ประกอบการวางแผนเท่านั้น</span></div>
             <div id="dltvMore" class="hidden" style="display:flex;flex-direction:column;gap:16px">
               <div class="fgrid">
                 <label class="fld"><span class="req">ใช้ DLTV สอนรูปแบบใดเป็นหลัก</span><select class="inp" name="dltvUse"><option value="">— เลือก —</option><option>ใช้สอนสดตามตารางทุกวิชา</option><option>ใช้แทนครูในชั้นที่ครูไม่ครบ</option><option>ใช้สอนสดบางวิชา</option><option>ใช้คลิปย้อนหลัง / ทบทวนเป็นหลัก</option></select></label>
@@ -1569,7 +1569,6 @@ function buildFormStatic() {
 function toggleDltv() {
   const el = document.querySelector('[name=dltvUsing]:checked'), no = el && el.value === 'ยังไม่ได้ใช้';
   $('dltvMore').classList.toggle('hidden', !el || no); $('dltvNo').classList.toggle('hidden', !no);
-  if (no) popup({ type: 'warn', title: 'โครงการนี้สำหรับโรงเรียนที่ใช้ DLTV', msg: 'การจัดสรร TV รอบนี้พิจารณาเฉพาะโรงเรียนที่ใช้ DLTV ในการเรียนการสอน<br>หากโรงเรียนยังไม่ได้ใช้ จะยังส่งคำขอไม่ได้' });
 }
 function renderDltvGrades(keep) {
   const sel = [...document.querySelectorAll('[name=grades]:checked')].map(x => x.value);
@@ -1684,7 +1683,7 @@ function sectionDone() {
     1: !!UI.formSchool && checked('grades') && v('students') && v('teachers') && v('schoolSize') && v('schoolType') && checked('mergePlan') && (f.querySelector('[name=mergePlan]:checked').value === 'ไม่มีแผน' || v('mergeWith')),
     2: UI.rooms.length > 0 && UI.rooms.every(r => String(r.name).trim() && r.state) && br.length > 0 && br.every(r => r.photo && r.symptom) && v('reason'),
     3: v('signal') && v('dish') && READY_QS.every(q => checked('ready_' + q.k)),
-    4: checked('teacherFull') && (f.querySelector('[name=teacherFull]:checked').value !== 'ไม่ครบชั้น' || v('teacherShort')) && (f.querySelector('[name=dltvUsing]:checked') || {}).value === 'ใช้อยู่' && v('dltvUse') && v('dltvDays') && v('hoursPlan') && checked('dltvGrades') && checked('subjects'),
+    4: checked('teacherFull') && (f.querySelector('[name=teacherFull]:checked').value !== 'ไม่ครบชั้น' || v('teacherShort')) && (((f.querySelector('[name=dltvUsing]:checked') || {}).value === 'ยังไม่ได้ใช้') || ((f.querySelector('[name=dltvUsing]:checked') || {}).value === 'ใช้อยู่' && v('dltvUse') && v('dltvDays') && v('hoursPlan') && checked('dltvGrades') && checked('subjects'))),
     5: v('coordName') && v('coordPhone') && v('directorName') && v('directorPos') && v('directorPhone') && f.certify.checked
   };
 }
@@ -1758,7 +1757,7 @@ async function submitRequest() {
   const f = $('reqForm');
   f.querySelectorAll('.invalid').forEach(x => x.classList.remove('invalid'));
   const du0 = f.querySelector('[name=dltvUsing]:checked');
-  if (du0 && du0.value === 'ยังไม่ได้ใช้') { await popup({ type: 'warn', title: 'ส่งคำขอไม่ได้', msg: 'โครงการนี้จัดสรรเฉพาะโรงเรียนที่ใช้ DLTV ในการเรียนการสอน' }); $('s4').scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
+  /* ไม่มีเกณฑ์การใช้ DLTV: โรงเรียนที่ยังไม่ได้ใช้ ยื่นคำขอได้ (ข้อมูลการใช้เป็นข้อมูลประกอบ) */
   const d = sectionDone(), miss = Object.entries(d).filter(([, ok]) => !ok).map(([k]) => k);
   if (miss.length) {
     const tips = [];
@@ -1771,7 +1770,7 @@ async function submitRequest() {
     if (UI.rooms.length && !br.length && UI.rooms.every(r => r.state)) tips.push('ต้องมี TV ที่ชำรุดอย่างน้อย 1 เครื่องจึงจะขอทดแทนได้');
     const noPhoto = br.filter(r => !r.photo).map(r => r.name); if (noPhoto.length) tips.push('แนบรูป TV ชำรุดของชั้น ' + noPhoto.join(', '));
     const noSym = br.filter(r => !r.symptom).map(r => r.name); if (noSym.length) tips.push('เลือกอาการชำรุดของชั้น ' + noSym.join(', '));
-    ['students', 'teachers', 'reason', 'signal', 'dish', 'dltvUse', 'dltvDays', 'hoursPlan', 'coordName', 'coordPhone', 'directorName', 'directorPhone'].forEach(n => { if (!String(f[n].value).trim()) f[n].classList.add('invalid'); });
+    ['students', 'teachers', 'reason', 'signal', 'dish', ...(du0 && du0.value === 'ยังไม่ได้ใช้' ? [] : ['dltvUse', 'dltvDays', 'hoursPlan']), 'coordName', 'coordPhone', 'directorName', 'directorPhone'].forEach(n => { if (!String(f[n].value).trim()) f[n].classList.add('invalid'); });
     const names = { 1: 'ข้อมูลโรงเรียน', 2: 'TV รายชั้นเรียน', 3: 'สัญญาณและความพร้อม', 4: 'การใช้ DLTV และครู', 5: 'ผู้ประสานงานและผู้อำนวยการ' };
     miss.forEach(k => { if (k === '3' && !READY_QS.every(q => f.querySelector(`[name=ready_${q.k}]:checked`))) tips.push('ตอบคำถามความพร้อมให้ครบ 5 ข้อ'); if (k === '4') { const du = f.querySelector('[name=dltvUsing]:checked'); if (!du) tips.push('ตอบว่าโรงเรียนใช้ DLTV อยู่หรือไม่'); else if (du.value === 'ใช้อยู่') { if (!f.dltvUse.value || !f.dltvDays.value || !f.hoursPlan.value) tips.push('ระบุรูปแบบ วันต่อสัปดาห์ และชั่วโมงที่ใช้ DLTV'); if (!f.querySelector('[name=dltvGrades]:checked')) tips.push('เลือกชั้นที่ใช้ DLTV'); } if (!f.querySelector('[name=teacherFull]:checked')) tips.push('ตอบว่ามีครูครบชั้นหรือไม่'); else if (f.querySelector('[name=teacherFull]:checked').value === 'ไม่ครบชั้น' && !f.teacherShort.value) { tips.push('ระบุจำนวนชั้นที่ไม่มีครูประจำชั้น'); f.teacherShort.classList.add('invalid'); } if (f.dltvUse.value && f.dltvUse.value !== 'ยังไม่ได้ใช้' && !f.querySelector('[name=subjects]:checked')) tips.push('เลือกวิชาที่ใช้ DLTV สอนอย่างน้อย 1 วิชา'); } if (k === '5' && !f.certify.checked) tips.push('ติ๊กรับรองข้อมูลโดยผู้อำนวยการ'); });
     await popup({ type: 'warn', title: 'ยังกรอกข้อมูลไม่ครบ', msg: `หัวข้อที่ต้องแก้: <b>${miss.map(k => names[k]).join(', ')}</b><ul>${[...new Set(tips)].slice(0, 6).map(t => `<li>${esc(t)}</li>`).join('') || '<li>ช่องที่มีกรอบสีแดง</li>'}</ul>`, ok: 'ไปแก้ไข' });
@@ -2068,7 +2067,7 @@ function openRequest(id) {
   const body = `${hasMergePlan(r) ? `<div class="note b-amber">${ic('alert')}<span><b>โรงเรียนแจ้งว่า${esc(recPlan(r))}</b>${f.mergeWith ? ' · ' + esc(f.mergeWith) : ''}${f.mergeYear ? ' (ปี ' + esc(f.mergeYear) + ')' : ''}<br>ควรพิจารณาว่าจะจัดสรรให้หรือย้ายเครื่องไปโรงเรียนที่ควบรวม</span></div>` : ''}
     <div class="dsec"><h3>TV ชำรุดที่แจ้ง ${tvBroken(r)} เครื่อง ${editable ? '<span class="muted" style="font-weight:400;font-size:12.5px">· ติ๊กออกเครื่องที่รูปไม่ชัดหรือไม่ผ่านเกณฑ์</span>' : ''}</h3>${unitCards(r, editable)}</div>
     <div class="dsec"><h3>TV ทุกชั้นเรียน</h3><div class="tbl-box"><table class="compact"><thead><tr><th>ชั้น/ห้อง</th><th class="r">นักเรียน</th><th>สถานะ TV</th><th>อาการ</th></tr></thead><tbody>${rooms.map(x => `<tr><td>${esc(x.name)}</td><td class="r">${fmt(x.students)}</td><td><span class="badge ${x.state === 'ชำรุด' ? 'b-red' : x.state === 'ใช้งานได้' ? 'b-green' : 'b-gray'} plain">${esc(x.state)}</span></td><td>${esc(x.symptom || '')}</td></tr>`).join('')}</tbody></table></div></div>
-    ${rankMap().get(r.id) ? `<div class=\"note b-blue\">${ic('info')}<span>ลำดับคิวการจัดสรร <b>${fmt(rankMap().get(r.id))}</b> (ยื่นก่อนได้ก่อน)</span></div>` : ''}
+    ${rankMap().get(r.id) ? `<div class=\"note b-blue\">${ic('clock')}<span>ลำดับคิวการจัดสรร <b>${fmt(rankMap().get(r.id))}</b> (ยื่นก่อนได้ก่อน)</span></div>` : ''}
     <div class="dsec"><h3>ข้อมูลโรงเรียน</h3>${kv([['รหัสกระทรวง / SMIS', `${esc(s.moe || '—')} / ${esc(s.smis || '—')}`], ['อำเภอ / จังหวัด', esc(s.amphoe + ', ' + s.province)], ['สังกัด', esc(s.aff || '')], ['เป็นเป้าหมายมูลนิธิ', yearLabel(s)], ['TV เดิมจากมูลนิธิ', `55" × ${fmt(s.tv55)} · 49" × ${fmt(s.tv49)}`], ['นักเรียน / ครู', `${fmt(f.students)} / ${fmt(f.teachers)}`], ['ขนาด / ประเภท', esc(recSize(r) + ' · ' + recType(r))], ['ต้นสังกัด', esc(agencyOf(s.aff))], ['แผนยุบ / ควบรวม', hasMergePlan(r) ? `<span class="badge b-amber">${esc(recPlan(r))}</span><br>${esc(f.mergeWith || '')}${f.mergeYear ? ' · ปี ' + esc(f.mergeYear) : ''}` : esc(recPlan(r))], ['พื้นที่พิเศษ', esc(f.special)], ['เหตุผล', esc(f.reason)]])}</div>
     <div class="dsec"><h3>สัญญาณและความพร้อม</h3>${kv([['ช่องทางรับสัญญาณ', esc(f.signal)], ['จานและกล่องรับสัญญาณ', esc(f.dish)], ['อินเทอร์เน็ต', esc(f.internet)]].concat(READY_QS.map(q => [q.t, yn(q)])))}</div>
     <div class="dsec"><h3>การใช้ DLTV และครู</h3>${kv([['ครูครบชั้น', f.teacherFull === 'ไม่ครบชั้น' ? `<span class="badge b-amber plain">ไม่ครบ ${fmt(f.teacherShort)} ชั้น</span>${f.combined ? ' ' + esc(f.combined) : ''}` : f.teacherFull ? '<span class="badge b-green plain">ครบทุกชั้น</span>' : ''], ['ใช้ DLTV', usesDltv(f) ? '<span class="badge b-green plain">ใช้อยู่</span>' : '<span class="badge b-red plain">ยังไม่ได้ใช้</span>'], ['รูปแบบการใช้', esc(f.dltvUse)], ['วันต่อสัปดาห์', f.dltvDays ? fmt(f.dltvDays) + ' วัน' : ''], ['ชั่วโมง/สัปดาห์/ห้อง', f.hoursPlan ? fmt(f.hoursPlan) : ''], ['ชั้นที่ใช้ DLTV', esc((f.dltvGrades || []).join(', '))], ['วิชาที่ใช้', esc((f.subjects || []).join(', '))], ['รายละเอียดเพิ่มเติม', esc(f.useNote)]])}</div>
